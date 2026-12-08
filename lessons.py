@@ -10,7 +10,7 @@ from glossary import NOTES
 
 
 KINDS={'mc':'Trắc nghiệm','tf':'Đúng / Sai','short':'Trả lời ngắn'}
-NAV={'home':'Lộ trình','find':'Tìm bài','practice':'Luyện tập','lab':'Phòng thí nghiệm','book':'Sổ lỗi sai','tutor':'Gia sư Newton'}
+NAV={'home':'Lộ trình','find':'Tìm bài','practice':'Luyện tập','lab':'Phòng thí nghiệm','tutor':'Gia sư Newton'}
 def link(p,label,**kw):
     return '<a class="btn" href="/?'+h(urlencode(dict(p=p,**kw)))+'">'+h(label)+'</a>'
 def hidden(**kw):
@@ -91,14 +91,6 @@ def render(db,a,username,csrf):
         if mistakes>=3:c+=f'<aside><b>Ghi nhớ · {q["tag"]}</b><p>{NOTES[q["tag"]]}</p></aside>'
         if i<59:c+=link('q','Câu tiếp theo →',b=b,i=i+1)
         c+=link('q','Làm lại',b=b,i=i)+link('lesson','Xem tiến độ bài',b=b)+'</section>'
-    elif p=='book':
-        c='<section><h1>Sổ lỗi sai</h1><p>Những câu em từng trả lời sai, kể cả câu đã sửa đúng.</p></section>'
-        errors=list(db.execute('select b,i,max(id) from log where ok=0 group by b,i order by max(id) desc'))
-        if not errors:c+='<p>Chưa có câu sai.</p>'
-        for n,j,ident in errors:
-            seed,reply,token=db.execute('select seed,reply,token from log where id=?',(ident,)).fetchone()
-            q=issue(n,j,seed)
-            c+=f'<article><small>{question_code(n,j)} · {title(n)} · Câu {j+1} · {"Đã sửa đúng" if latest[n,j] else "Cần ôn"}</small><h3>{h(q["tag"] if token.startswith("old") else q["stem"])}</h3><p>{h(reply)}</p>'+link('q','Luyện lại',b=n,i=j)+'</article>'
     elif p=='lab':
         c='<section><small>BÀI 3 · THỰC HÀNH SỐ</small><h1>Ước lượng sai số của một phép đo</h1><p>Nhập 3 lần đo chiều dài của cùng một vật (cm). Ở đây lấy sai số dụng cụ bằng 0,05 cm.</p><form>'+hidden(p='lab')
         vals=[float(a.get('v'+str(i),d).replace(',','.')) for i,d in enumerate(['10.2','10.3','10.1'])]
@@ -112,5 +104,4 @@ def render(db,a,username,csrf):
             c+=f'<article><b>{h(ask)}</b><p>{h(ans)}</p></article>'
         c+='<form method="post">'+hidden(csrf=csrf,p='chat')+'<label>Chọn bài <select name="b">'+''.join(f'<option value="{n}" {"selected" if n==b else ""}>{title(n)}</option>' for n in BANK)+'</select></label><label>Câu hỏi <input required name="ask" maxlength="600"></label><button>Gửi</button></form></section>'
     else:raise ValueError()
-    xp=10*len({(n,j) for n,j,ok in rows if ok})
-    return f'<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PhysicStart · Vật lí 10</title><style>{CSS} .hint{{margin:1em 0}} .hint summary{{cursor:pointer;width:fit-content;color:#174b37;background:#e4f1dc;padding:.5em .85em;border-radius:.5em;font-weight:600}} .hint p{{border-left:3px solid #5d8564;padding-left:.8em}} nav .btn{{background:transparent;color:#245747}} nav{{flex-wrap:wrap}} input:not([type=radio]){{padding:.6em;max-width:100%}}</style></head><body><header><strong>PhysicStart</strong><span>{h(username)} · {xp} XP</span><form method="post" action="/logout">{hidden(csrf=csrf)}<button>Đăng xuất</button></form></header><nav>{menu}</nav><main>{c}</main></body></html>'
+    return f'<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PhysicStart · Vật lí 10</title><style>{CSS} .hint{{margin:1em 0}} .hint summary{{cursor:pointer;width:fit-content;color:#174b37;background:#e4f1dc;padding:.5em .85em;border-radius:.5em;font-weight:600}} .hint p{{border-left:3px solid #5d8564;padding-left:.8em}} nav .btn{{background:transparent;color:#245747}} nav{{flex-wrap:wrap}} input:not([type=radio]){{padding:.6em;max-width:100%}}</style></head><body><header><strong>PhysicStart</strong><span>{h(username)}</span><form method="post" action="/logout">{hidden(csrf=csrf)}<button>Đăng xuất</button></form></header><nav>{menu}</nav><main>{c}</main></body></html>'

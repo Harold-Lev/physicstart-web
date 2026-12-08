@@ -1,6 +1,6 @@
 # PhysicStart Web
 
-Website học Vật lí 10 bằng tiếng Việt. Học sinh mở đường link HTTPS, tạo tài khoản và làm bài trên trình duyệt. Máy chủ chạy Python và lưu tiến độ riêng bằng SQLite. Bản web có 3 bài, 180 câu hỏi, 60 gợi ý cho câu trả lời ngắn, tìm theo mã, sổ lỗi sai, thực hành sai số và Gia sư Newton.
+Website học Vật lí 10 bằng tiếng Việt. Học sinh mở đường link HTTPS, tạo tài khoản và làm bài trên trình duyệt. Máy chủ chạy Python và lưu tiến độ riêng bằng SQLite. Bản web có 3 bài, 180 câu hỏi, 60 gợi ý cho câu trả lời ngắn, tìm theo mã, thực hành sai số và Gia sư Newton.
 
 ## 1. Đưa mã lên GitHub bằng trình duyệt
 
