@@ -9,8 +9,10 @@ from contextlib import closing
 from html import escape
 from http.cookies import SimpleCookie, CookieError
 from urllib.parse import parse_qs
+from pathlib import Path
 
-from lessons import CSS, check_i, lesson_id, render, respond
+from drawings import brand, document
+from lessons import check_i, lesson_id, render, respond
 from storage import accounts, progress
 from variants import issue, grade
 
@@ -25,22 +27,44 @@ def hash_token(token):
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+# The server exposes these two static files, never the surrounding directory.
+ASSETS = {"/theme.css": "text/css; charset=utf-8", "/ink.woff": "font/woff"}
+
+
 def form_page(path, csrf, message=""):
     signup = path == "/register"
-    title = "Tạo tài khoản học sinh" if signup else "Đăng nhập"
-    other = '<a href="/login">Đã có tài khoản? Đăng nhập</a>' if signup else '<a href="/register">Tạo tài khoản học sinh</a>'
+    title = "Đăng ký" if signup else "Đăng nhập"
+    other = ('Đã có tài khoản? <a href="/login">Đăng nhập</a>' if signup else
+             'Chưa có tài khoản? <a href="/register">Đăng ký tại đây</a>')
     password_mode = "new-password" if signup else "current-password"
-    note = "<p>Chọn tên 3–32 ký tự gồm chữ cái Latin, số hoặc dấu gạch dưới. Mật khẩu từ 10 ký tự.</p>" if signup else ""
-    return f"""<!doctype html><html lang="vi"><head><meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1"><title>{title} · PhysicStart</title>
-    <style>{CSS} main{{max-width:570px}} input{{width:100%;padding:.65em}}</style></head>
-    <body><header><strong>PhysicStart</strong></header><main><section><h1>{title}</h1>
-    <p>Học Vật lí 10 và xem lại tiến độ trên các thiết bị của em.</p>{note}
-    <p role="status">{escape(message)}</p><form action="{path}" method="post">
-    <input type="hidden" name="csrf" value="{escape(csrf, quote=True)}">
-    <label>Tên đăng nhập<input name="name" required maxlength="32" autocomplete="username"></label>
-    <label>Mật khẩu<input name="password" required type="password" maxlength="128" autocomplete="{password_mode}"></label>
-    <button>{title}</button></form><p>{other}</p></section></main></body></html>"""
+    note = ('<p class="directions">Dùng 3–32 chữ cái không dấu, chữ số hoặc dấu gạch dưới '
+            'cho tên đăng nhập. Mật khẩu cần ít nhất 10 ký tự.</p>' if signup else "")
+    alert = f'<p class="error" role="alert">{escape(message)}</p>' if message else ""
+    subtitle = "Tạo tài khoản học sinh" if signup else "Vật lí 10"
+    minimum = ' minlength="10"' if signup else ''
+    return document(title, f"""
+    <main class="auth"><section class="paper signin">
+        {brand()}
+        <h1>PhysicStart</h1>
+        <p class="subtitle">{subtitle}</p>
+        {note}{alert}
+        <form action="{path}" method="post">
+            <input type="hidden" name="csrf" value="{escape(csrf, quote=True)}">
+            <label>Tên đăng nhập<input name="name" required maxlength="32"
+                autocapitalize="none" spellcheck="false" autocomplete="username"></label>
+            <label>Mật khẩu<input name="password" required type="password"
+                maxlength="128"{minimum} autocomplete="{password_mode}"></label>
+            <button class="btn red">{title}</button>
+        </form>
+        <p class="switch">{other}</p>
+    </section></main>""", "account")
+
+
+def error_page(message):
+    return document("Thông báo", f"""
+        <main class="auth"><section class="paper signin">
+        {brand()}<h1>PhysicStart</h1><p role="alert">{escape(message)}</p>
+        <a class="btn" href="/">Về trang chính</a></section></main>""", "account")
 
 
 def credentials(password, salt):
@@ -113,6 +137,8 @@ def application(environ, start_response):
                ("X-Content-Type-Options","nosniff"), ("X-Frame-Options","DENY"),
                ("Referrer-Policy","same-origin")]
     def send(status, body=""):
+        if status[0] in "45" and not body.startswith("<!doctype"):
+            body = error_page(body)
         data = body.encode()
         start_response(status, headers + [("Content-Length", str(len(data)))])
         return [data]
@@ -121,6 +147,16 @@ def application(environ, start_response):
         return send("303 See Other")
     method = environ["REQUEST_METHOD"]
     path = environ.get("PATH_INFO","/")
+    if path in ASSETS and method in {"GET", "HEAD"}:
+        try:
+            data = Path(__file__).with_name(path[1:]).read_bytes()
+        except FileNotFoundError:
+            return send("404 Not Found", "Thiếu tệp giao diện.")
+        start_response("200 OK", [("Content-Type", ASSETS[path]),
+                                   ("X-Content-Type-Options", "nosniff"),
+                                   ("Cache-Control", "public, max-age=86400"),
+                                   ("Content-Length", str(len(data)))])
+        return [data] if method == "GET" else []
     if path not in {"/", "/login", "/logout", "/register"}:
         return send("404 Not Found","Không tìm thấy trang.")
     if method not in {"GET", "POST"} or (path == "/logout" and method != "POST"):
@@ -159,7 +195,7 @@ def application(environ, start_response):
             expected = value("ps_form") if auth_form else session[2]
             submitted = fields.get("csrf","")
             if not expected or not submitted.isascii() or not hmac.compare_digest(expected.encode(),submitted.encode()):
-                return send("403 Forbidden",'Phiên biểu mẫu đã hết. <a href="/">Mở lại PhysicStart</a>.')
+                return send("403 Forbidden",'Phiên đã hết hạn. Hãy mở lại trang để tiếp tục.')
             if auth_form:
                 if not limit_attempts(system, environ.get("REMOTE_ADDR","")):
                     return send("429 Too Many Requests","Vui lòng thử lại sau 5 phút.")
@@ -183,4 +219,4 @@ def application(environ, start_response):
                 target = submit(db,fields)
             return redirect(target)
     except (ValueError, KeyError, OverflowError, CookieError):
-        return send("400 Bad Request", 'Dữ liệu không hợp lệ. <a href="/">Về trang chính</a>.')
+        return send("400 Bad Request", 'Dữ liệu không hợp lệ. Hãy kiểm tra lại thông tin vừa nhập.')
