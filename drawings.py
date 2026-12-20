@@ -117,6 +117,6 @@ def document(title, body, page=""):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#fbfaf6">
 <title>{escape(title)} · PhysicStart</title>
-<link rel="preload" href="/ink.woff?v=3" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="/theme.css?v=3">
-</head><body class="{page}">{body}</body></html>"""
+<link rel="preload" href="/ink.woff?v=4" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="/theme.css?v=4">
+<script defer src="/site.js?v=4"></script></head><body class="{page}">{body}</body></html>"""

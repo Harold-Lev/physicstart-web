@@ -1,23 +1,17 @@
 """PhysicStart Web • Views and study tools rendered on the server."""
-import json
 import math
-import os
 import re
 import secrets
 from html import escape as h
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
 
-from content import BANK, TITLES, PAGES, HINTS, question_code
-from variants import norm, issue
-from glossary import NOTES
+from catalog import KINDS,CODE,version,question_code
+from access import quiz_token,Problem
+from variants import norm,issue
 from drawings import icon, brand, document
+from storage import get,FEATURES
 
-KINDS = {'mc': 'Trắc nghiệm', 'tf': 'Đúng / Sai', 'short': 'Trả lời ngắn'}
-NAV = {'home': 'Trang chủ', 'find': 'Tìm bài', 'roadmap': 'Lộ trình học',
-       'practice': 'Luyện tập', 'lab': 'Phòng thí nghiệm', 'tutor': 'Gia sư Newton'}
-TOTAL = sum(map(len, BANK.values()))
-
+NAV={'home':'Trang chủ',**FEATURES}
 
 def url(p, **kw):
     return '/?' + h(urlencode(dict(p=p, **kw)))
@@ -33,53 +27,33 @@ def hidden(**kw):
                    for k, v in kw.items())
 
 
-def title(b):
-    return f'Bài {b} · {TITLES[b-1]}'
+def summary(cat,b):
+    terms={}
+    for q in cat.bank[b].values():
+        terms.setdefault(q['tag'],{})
+        if q['note']:
+            terms[q['tag']][q['note']]=None
+    return {tag:' '.join(notes) for tag,notes in terms.items()}
 
 
-def summary(b):
-    return dict.fromkeys(q['tag'] for q in BANK[b])
-
-
-def lesson_id(a):
-    b = int(a.get('b', 1))
-    if b not in BANK:
-        raise ValueError()
-    return b
-
-
-def check_i(a, b):
-    i = int(a['i'])
-    if i not in range(len(BANK[b])):
-        raise ValueError()
-    return i
-
-
-def respond(b, ask):
-    tags=summary(b)
-    key=max(tags,key=lambda k:len(set(norm(ask).split())&set(norm(k+' '+NOTES[k]).split())))
-    hint=NOTES[key]
-    if os.getenv('PHYSICSTART_MODEL') and os.getenv('OLLAMA_URL'):
-        req=Request(os.environ['OLLAMA_URL'],data=json.dumps(dict(model=os.environ['PHYSICSTART_MODEL'],stream=False,prompt=f'Gợi mở ngắn bằng tiếng Việt. {title(b)}. Kiến thức: {hint}. Câu hỏi: {ask}')).encode(),headers={'Content-Type':'application/json'})
-        try:
-            with urlopen(req,timeout=25) as r:return str(json.load(r)['response'])
-        except (OSError,KeyError,ValueError):pass
-    return hint
-
-
-def header(page, username, csrf):
+def header(page,user,cfg):
+    username,csrf=user['name'],user['csrf']
     active = {'lesson': 'roadmap', 'q': 'practice', 'result': 'practice'}.get(page, page)
     menu = []
     for key, text in NAV.items():
+        if not cfg.get(key,1):
+            continue
         if page == 'home' and key not in ('home', 'find'):
             continue
         current = ' aria-current="page"' if key == active else ''
         menu.append(f'<a href="{url(key)}"{current}>{text}</a>')
+    if user['role']=='admin':
+        menu.append('<a href="/admin" class="manage">Quản trị</a>')
     return f"""
     <header class="topbar">
         <a class="wordmark" href="/" aria-label="PhysicStart, trang chủ">{brand()}PhysicStart</a>
         <nav aria-label="Điều hướng chính">{''.join(menu)}</nav>
-        <div class="profile"><div class="who"><b>{h(username)}</b><small>Vật lí 10</small></div>
+        <div class="profile"><a class="who" href="/password" title="Đổi mật khẩu"><b>{h(username)}</b><small>Đổi mật khẩu</small></a>
         {icon('planet')}
         <form method="post" action="/logout">{hidden(csrf=csrf)}
             <button class="btn small">Đăng xuất</button>
@@ -93,7 +67,7 @@ def badge(text, color=''):
 
 def bar(done, total):
     return f"""<div class="progress"><span>Đã làm <b>{done}/{total}</b> câu</span>
-        <progress aria-label="Số câu đã làm" value="{done}" max="{total}"></progress></div>"""
+        <progress aria-label="Số câu đã làm" value="{done}" max="{max(1,total)}"></progress></div>"""
 
 
 def search(term=''):
@@ -119,13 +93,22 @@ def feature(p, art, label, chip, color, description, note):
     </article>"""
 
 
-def home(latest):
+def home(latest,cat,cfg):
     formats = ''.join(f'<a href="{url("practice",kind=k)}">{v}</a>' for k, v in KINDS.items())
-    return heading('Góc học tập', search()) + '<div class="stack">' + ''.join([
-        feature('roadmap', 'book', 'Xem lộ trình', f'{len(BANK)} bài học', 'blue',
+    out=heading('Góc học tập',search() if cfg['find'] else '')
+    for kind,label in [('notice','Thông báo'),('update','Lịch sử cập nhật')]:
+        posts=[x for x in cat.posts if x['kind']==kind]
+        if posts:
+            entries=''.join(f'<h3>{h(x["title"])}</h3><p class="multiline">{h(x["body"])}</p>' for x in posts)
+            opened=' open' if kind=='notice' else ''
+            out+=f'<details class="paper notes"{opened}><summary>{label}</summary>{entries}</details>'
+    if not any(cfg[k] for k in FEATURES):
+        out+='<p class="paper empty">Các mục học đang tạm đóng.</p>'
+    cards=[
+        feature('roadmap', 'book', 'Xem lộ trình', f'{len(cat.bank)} bài học', 'blue',
                 'Chương I · Mở đầu · Vật lí 10, Kết nối tri thức với cuộc sống.',
-                bar(len(latest), TOTAL)),
-        feature('practice', 'practice', 'Vào luyện tập', f'{TOTAL} câu hỏi', 'gold',
+                bar(len(latest), cat.total)),
+        feature('practice', 'practice', 'Vào luyện tập', f'{cat.total} câu hỏi', 'gold',
                 'Chọn dạng câu hỏi và xem lời giải sau mỗi lần trả lời.',
                 f'<div class="inline-links">{formats}</div>'),
         feature('lab', 'lab', 'Vào thí nghiệm', 'Bài 3', 'mint',
@@ -134,7 +117,8 @@ def home(latest):
         feature('tutor', 'apple', 'Hỏi Newton', 'Hỏi đáp', 'rose',
                 'Đặt câu hỏi về phần kiến thức em chưa hiểu.',
                 '<div class="fine">Gợi ý theo từng bài trong sách giáo khoa</div>'),
-    ]) + '</div>'
+    ]
+    return out+'<div class="stack">'+''.join(card for key,card in zip(("roadmap","practice","lab","tutor"),cards) if cfg[key])+'</div>'
 
 
 def kind_links(b, *, selected='', practice=False):
@@ -149,7 +133,7 @@ def kind_links(b, *, selected='', practice=False):
     return ''.join(links)
 
 
-def lesson_list(p, a, latest):
+def lesson_list(p, a, latest,cat,cfg):
     practicing = p == 'practice'
     term = a.get('s', '')[:150] if p == 'find' else ''
     selected = a.get('kind', '') if practicing else ''
@@ -163,26 +147,28 @@ def lesson_list(p, a, latest):
         result += (f'<div class="filters"><a href="{url(p)}"{all_on}>Tất cả</a>'
                    + kind_links(None, selected=selected, practice=True) + '</div>')
     else:
-        result += f'<div class="intro chapter"><span>Chương I · Mở đầu</span>{bar(len(latest), TOTAL)}</div>'
-    code_match = re.fullmatch(r'b0*(\d+)\s*[-–]?\s*c0*(\d+)', term.strip(), re.I)
+        result += f'<div class="intro chapter"><span>Chương I · Mở đầu</span>{bar(len(latest), cat.total)}</div>'
+    code_match = CODE.fullmatch(term.strip())
     if code_match:
         n, num = map(int, code_match.groups())
-        if n not in BANK or not 1 <= num <= len(BANK[n]):
+        if not cfg['practice'] or not cat.has(n,num-1):
             return result + '<p class="paper empty">Không tìm thấy mã câu này. Hãy kiểm tra số bài và số câu.</p>'
-        entry = BANK[n][num - 1]
+        entry = cat.bank[n][num-1]
         return result + f"""
         <article class="paper lesson-row">
             <div><div class="titleline">{badge(question_code(n,num-1),'blue')}{KINDS[entry['kind']]}</div>
-            <h2>{h(title(n))}</h2><div class="fine">Câu {num} · {h(entry['tag'])}</div></div>
+            <h2>{h(cat.title(n))}</h2><div class="fine">Câu {num} · {h(entry['tag'])}</div></div>
             {link('q', 'Mở câu hỏi', arrow=True, b=n, i=num-1)}
         </article>"""
 
     cards = []
-    for b, bank in BANK.items():
-        hay = norm(title(b) + ' ' + ' '.join(summary(b))).split()
+    for b, bank in cat.bank.items():
+        hay = norm(cat.title(b)+' '+' '.join(summary(cat,b))).split()
         if not all(any(word in w for w in hay) for word in norm(term).split()):
             continue
-        ids = [j for j, q in enumerate(bank) if not selected or q['kind'] == selected]
+        ids = [j for j, q in bank.items() if not selected or q['kind'] == selected]
+        if practicing and not ids:
+            continue
         done = sum((b, j) in latest for j in ids)
         labels = badge(f'Bài {b}', 'blue')
         more = ''
@@ -193,12 +179,13 @@ def lesson_list(p, a, latest):
             labels += badge(KINDS.get(selected, 'Tất cả dạng câu'), 'gold')
             more = f'<a href="{url("lesson",b=b)}#{selected or "questions"}">Chọn câu cụ thể</a>'
         else:
-            labels += f'<small>SGK · Trang {PAGES[b-1]}</small>'
+            if cat.lessons[b]['pages']:
+                labels += '<small>SGK · Trang '+h(cat.lessons[b]['pages'])+'</small>' 
             button = link('lesson', 'Mở bài học', arrow=True, b=b)
         cards.append(f"""
         <article class="paper lesson-row">
             <div><div class="titleline">{labels}</div>
-            <h2><a href="{url('lesson',b=b)}">{h(TITLES[b-1])}</a></h2>{bar(done,len(ids))}</div>
+            <h2><a href="{url('lesson',b=b)}">{h(cat.lessons[b]["title"])}</a></h2>{bar(done,len(ids))}</div>
             <div class="action">{button}{more}</div>
         </article>""")
     if not cards:
@@ -206,43 +193,54 @@ def lesson_list(p, a, latest):
     return result + '<div class="stack">' + ''.join(cards) + '</div>'
 
 
-def lesson(b, latest):
+def lesson(b, latest,cat,cfg):
     done = sum(n == b for n, _ in latest)
     correct = sum(ok for (n, _), ok in latest.items() if n == b)
-    notes = ''.join(f'<h3>{h(k)}</h3><p>{h(NOTES[k])}</p>' for k in summary(b))
+    data=cat.lessons[b]
+    notes=''.join(f'<h3>{k}</h3><p class="multiline">{h(data[field])}</p>' for field,k in
+                [('theory','Lý thuyết'),('focus','Trọng tâm'),('formula','Công thức'),('example','Ví dụ')] if data[field])
+    notes+=''.join(f'<h3>{h(k)}</h3><p>{h(note)}</p>' for k,note in summary(cat,b).items() if note)
+    pages=badge('SGK · Trang '+data['pages'],'blue') if data['pages'] else ''
+    back='roadmap' if cfg['roadmap'] else 'home'
     result = f"""
-        <a class="back" href="{url('roadmap')}">{icon('back')} Lộ trình học</a>
+        <a class="back" href="{url(back)}">{icon('back')} {NAV[back]}</a>
         <div class="lesson-head">
-            {badge(f'SGK · Trang {PAGES[b-1]}', 'blue')}<h1>{h(title(b))}</h1>
-            <div class="chapter">{bar(done,len(BANK[b]))}<span>Đúng ở lần gần nhất · {correct} câu</span></div>
+            {pages}<h1>{h(cat.title(b))}</h1>
+            <div class="chapter">{bar(done,len(cat.bank[b]))}<span>Đúng ở lần gần nhất · {correct} câu</span></div>
         </div>
         <details class="paper notes"><summary>Kiến thức cần nhớ</summary>{notes}</details>
-        <div class="filters" id="questions">{kind_links(b)}</div>"""
+        """
+    if not cfg['practice']:
+        return result
+    result+='<div class="filters" id="questions">'+''.join(f'<a href="#{k}">{v}</a>' for k,v in KINDS.items()
+                                                if any(q['kind']==k for q in cat.bank[b].values()))+'</div>' 
     states = {None: ('blank', 'Chưa làm'), 0: ('wrong', 'Chưa đúng'), 1: ('check', 'Đúng')}
     for kind, label in KINDS.items():
         cells = []
-        for i, q in enumerate(BANK[b]):
+        for i, q in cat.bank[b].items():
             if q['kind'] != kind:
                 continue
             art, state = states[latest.get((b, i))]
             code = question_code(b, i)
             cells.append(f'<a class="cell {art}" aria-label="{code} · {state}" '
                          f'href="{url("q", b=b, i=i)}">{icon(art)}{code}</a>')
+        if not cells:
+            continue
         result += f"""<section id="{kind}" class="paper questions">
             <div class="titleline"><h2>{label}</h2>{badge(f'{len(cells)} câu', 'gold')}</div>
             <div class="cells">{''.join(cells)}</div></section>"""
     return result
 
 
-def question_frame(b, i, q, body):
+def question_frame(cat,b,i,q,body):
     kind = q['kind']
     return f"""
     <div class="exercise">
-        <a class="back" href="{url('lesson',b=b)}#{kind}">{icon('back')} {h(title(b))}</a>
+        <a class="back" href="{url('lesson',b=b)}#{kind}">{icon('back')} {h(cat.title(b))}</a>
         <section class="paper quiz">
             <div class="question-meta">
                 <div class="titleline">{badge(question_code(b,i), 'blue')}{badge(KINDS[kind], 'gold')}</div>
-                <span>Câu {i+1}/{len(BANK[b])}</span>
+                <span>Câu {list(cat.bank[b]).index(i)+1}/{len(cat.bank[b])}</span>
             </div>
             <h1>{h(q['stem'])}</h1>
             {body}
@@ -251,10 +249,21 @@ def question_frame(b, i, q, body):
     </div>"""
 
 
-def question(b, i, csrf):
+def ask_button(cfg,csrf,**ref):
+    if not cfg['tutor']:
+        return ''
+    return f'''<form action="/" method="post" class="newton-ask" target="_blank" rel="noopener">
+        {hidden(csrf=csrf,p='ask',**ref)}
+        <button class="btn">{icon("apple")} Hỏi Newton</button></form>'''
+
+
+def question(db,b,i,user,cat,cfg):
+    csrf=user['csrf']
     seed = secrets.randbits(52)
-    q = issue(b, i, seed)
-    fields = hidden(csrf=csrf, b=b, i=i, seed=seed, p='grade', token=secrets.token_hex(16))
+    q=cat.issue(b,i,seed)
+    rev=cat.bank[b][i]['rev']
+    ref=dict(b=b,i=i,seed=seed,rev=rev,token=quiz_token(get(db,'secret'),user['id'],b,i,seed,rev))
+    fields=hidden(csrf=csrf,p='grade',**ref)
     if q['options']:
         options = ''.join(f"""
             <label class="option">
@@ -270,43 +279,50 @@ def question(b, i, csrf):
             <small>Với câu tính, nhập số theo đơn vị trong đề.</small>
             <details class="hint">
                 <summary>{icon('bulb')} Gợi ý</summary>
-                <p>{h(HINTS[question_code(b,i)])}</p>
+                <p>{h(q['hint'] or 'Đọc lại dữ kiện và xác định đại lượng cần tìm.')}</p>
             </details>"""
-    return question_frame(b, i, q, f"""
+    return question_frame(cat,b, i, q, f"""
         <form method="post" action="/">{fields}{controls}
             <div class="buttons"><button class="btn red">Kiểm tra đáp án</button></div>
-        </form>""")
+        </form>{ask_button(cfg,csrf,**ref)}""")
 
 
-def result(db, record_id):
-    row = db.execute('select b,i,seed,reply,ok from log where id=?', (record_id,)).fetchone()
+def result(db,record_id,user,cat,cfg):
+    row = db.execute('select b,i,seed,reply,ok,rev from log where id=?', (record_id,)).fetchone()
     if row is None:
         raise ValueError()
-    b, i, seed, reply, ok = row
-    q = issue(b, i, seed)
+    b,i,seed,reply,ok,rev=row
+    if not cat.has(b,i):
+        raise Problem('Câu đã ẩn. Kết quả vẫn được lưu.',404)
+    q=issue(b,i,seed,version(db,b,i,rev))
     note = q['errors'].get(reply, '')
-    mistakes = sum(1 for j, in db.execute('select i from log where b=? and ok=0 and id<=?',
-                   (b, record_id)) if BANK[b][j]['tag'] == q['tag'])
+    mistakes=0
+    for j,rev0,n in db.execute('select i,rev,count(*) from log where b=? and ok=0 and id<=? group by i,rev',(b,record_id)):
+        if version(db,b,j,rev0)['tag']==q['tag']:
+            mistakes+=n
+        if mistakes>=3:
+            break
     correction = f'<p>{h(note)}</p>' if note else ''
     remember = ''
-    if mistakes >= 3:
-        remember = f'<aside class="remember"><h3>Ghi nhớ · {h(q["tag"])}</h3><p>{h(NOTES[q["tag"]])}</p></aside>'
-    if i + 1 < len(BANK[b]):
-        same = q['kind'] == BANK[b][i+1]['kind']
-        label = 'Câu tiếp theo' if same else 'Sang phần ' + KINDS[BANK[b][i+1]['kind']]
-        next_button = link('q', label, 'red', True, b=b, i=i+1)
+    if mistakes >= 3 and q['note']:
+        remember = f'<aside class="remember"><h3>Ghi nhớ · {h(q["tag"])}</h3><p>{h(q["note"])}</p></aside>'
+    nxt=next((j for j in cat.bank[b] if j>i),None)
+    if nxt is not None:
+        same=q['kind']==cat.bank[b][nxt]['kind']
+        label = 'Câu tiếp theo' if same else 'Sang phần ' + KINDS[cat.bank[b][nxt]['kind']]
+        next_button = link('q', label, 'red', True, b=b, i=nxt)
     else:
         next_button = link('lesson', 'Xem tiến độ bài', 'red', True, b=b)
-    return question_frame(b, i, q, f"""
+    return question_frame(cat,b, i, q, f"""
         <div class="feedback {'mint' if ok else 'rose'}">
             <h2>{icon('check' if ok else 'wrong')}{'Chính xác!' if ok else 'Cùng xem lại'}</h2>
             <p>Em trả lời <b>{h(reply)}</b></p>{correction}
         </div>
         <div class="explain"><h3>Đáp án · {h(q['answers'][0])}</h3><p>{h(q['why'])}</p></div>
-        {remember}<div class="buttons">{next_button}{link('q','Làm lại',b=b,i=i)}</div>""")
+        {remember}<div class="buttons">{next_button}{link('q','Làm lại',b=b,i=i)}</div>{ask_button(cfg,user['csrf'],record=record_id)}""")
 
 
-def lab(a):
+def lab(a,cat,cfg):
     raw = [a.get(f'v{i}', d)[:32] for i, d in enumerate(('10,2', '10,3', '10,1'))]
     controls = ''.join(f"""<label>Lần {i+1} (cm)
             <input required inputmode="decimal" maxlength="32" name="v{i}" value="{h(val)}">
@@ -328,7 +344,7 @@ def lab(a):
             <dl class="stats">{stats}</dl>
             <p class="fine">Cộng độ lệch tuyệt đối trung bình với sai số dụng cụ để ước lượng sai số tuyệt đối.</p>
             <p class="remember">Khi ghi kết quả cuối, làm tròn giá trị trung bình và sai số đến cùng một hàng thập phân.</p>
-            {link('lesson', 'Ôn Bài 3', b=3)}
+            {link('lesson', 'Ôn Bài 3', b=3) if 3 in cat.bank and (cfg['roadmap'] or cfg['practice']) else ''}
         </section>"""
     return heading(NAV['lab'], badge('Bài 3 · Phép đo', 'mint')) + f"""
         <section class="paper block">
@@ -343,51 +359,28 @@ def lab(a):
         </section>{output}"""
 
 
-def tutor(db, b, csrf):
-    history = list(db.execute('select q,a from chat order by rowid desc limit 5'))
-    items = ''.join(f"""
-        <article class="dialog">
-            <div class="ask"><b>Em</b><p>{h(ask)}</p></div>
-            <div class="answer">{icon('apple')}<div><b>Newton</b><p>{h(ans)}</p></div></div>
-        </article>""" for ask, ans in history)
-    options = ''.join(f'<option value="{n}" {"selected" if n == b else ""}>{h(title(n))}</option>'
-                      for n in BANK)
-    return heading(NAV['tutor'], badge('Vật lí 10', 'rose')) + f"""
-        <section class="paper block">
-            <div class="tutor-title">{icon('apple', True)}
-                <div><h2>Em muốn hỏi về phần nào?</h2>
-                <p>Chọn bài đang học để Newton gợi ý theo sách giáo khoa.</p></div>
-            </div>
-            <form action="/" class="tutor-form" method="post">{hidden(csrf=csrf,p='chat')}
-                <label>Chọn bài<select name="b">{options}</select></label>
-                <label>Câu hỏi của em<textarea name="ask" required maxlength="600" rows="3"
-                      placeholder="Nhập câu hỏi ở đây…"></textarea></label>
-                <div class="buttons"><button class="btn red">Gửi câu hỏi {icon('send')}</button></div>
-            </form>
-        </section>""" + ('<section class="paper block"><h2>Trao đổi gần đây</h2>' + items + '</section>' if items else '')
-
-
-def render(db, a, username, csrf):
-    page = a.get('p', 'home')
-    b = lesson_id(a)
-    if page in ('home', 'find', 'practice', 'roadmap', 'lesson'):
-        rows = db.execute('select b,i,ok from log order by id')
-        latest = {(n, i):ok for n, i, ok in rows}
-        if page == 'home':
-            content = home(latest)
-        elif page == 'lesson':
-            content = lesson(b, latest)
+def render(db,a,user,cat,cfg):
+    page=a.get('p','home')
+    b=int(a.get('b',1))
+    if page in ('home','find','practice','roadmap','lesson'):
+        rows=db.execute('SELECT b,i,ok FROM log WHERE id IN (SELECT max(id) FROM log GROUP BY b,i)')
+        latest={(n,i):ok for n,i,ok in rows if cat.has(n,i)}
+        if page=='home':
+            content=home(latest,cat,cfg)
+        elif page=='lesson':
+            content=lesson(b,latest,cat,cfg)
         else:
-            content = lesson_list(page, a, latest)
-    elif page == 'q':
-        content = question(b, check_i(a, b), csrf)
-    elif page == 'result':
-        content = result(db, int(a['id']))
-    elif page == 'lab':
-        content = lab(a)
-    elif page == 'tutor':
-        content = tutor(db, b, csrf)
+            content=lesson_list(page,a,latest,cat,cfg)
+    elif page=='q':
+        content=question(db,b,int(a['i']),user,cat,cfg)
+    elif page=='result':
+        content=result(db,int(a['id']),user,cat,cfg)
+    elif page=='lab':
+        content=lab(a,cat,cfg)
+    elif page=='tutor':
+        import chat
+        content=chat.view(db,cat,user,cfg,a)
     else:
-        raise ValueError()
-    name = {'lesson':title(b), 'q':'Luyện tập', 'result':'Lời giải'}.get(page, NAV.get(page))
-    return document(name, header(page, username, csrf) + f'<main class="wrap">{content}</main>', page)
+        raise Problem('Không tìm thấy trang.',404)
+    name=cat.title(b) if page=='lesson' else {'q':'Luyện tập','result':'Lời giải'}.get(page,NAV.get(page))
+    return document(name,header(page,user,cfg)+f'<main class="wrap">{content}</main>',page)

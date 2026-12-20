@@ -1,7 +1,7 @@
 /* PhysicStart • giấy ngà, nét mực và chì màu */
 @font-face{
   font-family:PhysicInk;
-  src:url('/ink.woff?v=3') format('woff');
+  src:url('/ink.woff?v=4') format('woff');
   font-display:swap;
 }
 :root{
@@ -27,7 +27,7 @@ button,select,input,textarea{font:inherit;color:inherit;line-height:1.32}
 button,summary,select,.option,input[type=radio]{cursor:pointer}
 :focus-visible{outline:2.5px solid #23639e;outline-offset:4px}
 button{border:0;padding:0;background:none}
-input:not([type=radio],[type=hidden]),select,textarea{
+input:not([type=radio],[type=hidden],[type=checkbox]),select,textarea{
   display:block;background:#fff;width:100%;max-width:100%;min-width:0;min-height:47px;
   border:2px solid var(--line);border-radius:var(--box);padding:8px 13px;margin-top:5px
 }
@@ -336,3 +336,129 @@ section[id],div[id]{scroll-margin-top:16px}
   .lab-input input:not([type=hidden]){width:56%}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* v4 • Newton and classroom */
+[hidden]{display:none!important}
+input[type=checkbox]{width:21px;height:21px;vertical-align:middle;accent-color:#2367a2}
+.multiline,.admin .block p,.signin [role=alert]{white-space:pre-line}
+.manage{color:#993030}
+.newton-ask{display:inline-block;margin-top:16px}
+.newton-ask .btn{background:#ffefbe}
+.newton-ask .apple{width:30px;height:30px}
+.classroom{padding:16px 24px 12px;display:flex;flex-direction:column;height:calc(100dvh - 214px);min-height:555px}
+.tutor .wrap{padding-bottom:16px}
+.chat-top,.chat-info,.intro-bot,.write,.suggest{display:flex;align-items:center;gap:12px}
+.chat-top,.chat-info{justify-content:space-between}
+.chat-top{border-bottom:1.5px dashed #c1bfb6;padding-bottom:13px}
+.plain,.copy{font-size:17px;text-decoration:underline;text-underline-offset:4px}
+.plain{color:#952f2d}
+.copy{color:var(--blue);margin-top:6px}
+#messages{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;padding:12px 12px 12px 0;scrollbar-width:thin}
+.intro-bot{align-items:flex-start;max-width:775px;padding:9px 4px}
+.intro-bot .apple{width:68px;height:68px}
+.intro-bot b{font-size:24px}
+.intro-bot small,.chat-info small{font-size:16px}
+.past{padding:9px 0 12px;border-bottom:1px dashed #b5b5ae;margin-bottom:10px}
+.dialog{grid-template-columns:minmax(0,1fr);gap:11px}
+.ask,.answer{min-width:0}
+.answer>div{min-width:0}
+.answer p,.ask p{white-space:pre-wrap;line-height:1.6}
+.compose{border-top:1.5px dashed #bbb9af;padding-top:9px}
+.suggest{flex-wrap:wrap;gap:7px}
+.suggest button{font-size:16px;border:1.5px solid;border-radius:var(--box);padding:5px 10px;background:#fff}
+.suggest button:hover,.suggest button:focus-visible{background:#fff2b9}
+#versions{margin-top:10px}
+#versions button{background:#fff2b9}
+.compose select{width:auto;max-width:100%;border:0;min-height:32px;font-size:17px;padding:3px 5px;color:var(--blue)}
+.write textarea{flex:1;min-height:55px;max-height:135px;margin:0}
+.write button{min-height:55px}
+.chat-info{margin-top:4px;flex-wrap:wrap}
+#status{color:#943124}
+button:disabled{opacity:.65;cursor:wait}
+
+/* v4 • Management */
+.desk{display:grid;grid-template-columns:225px minmax(0,1fr);gap:30px;max-width:1420px;margin:auto;padding:26px}
+.side{display:flex;flex-direction:column;gap:3px;align-self:start;position:sticky;top:12px;max-height:95vh;overflow:auto;padding:10px 10px 12px}
+.side strong{font-size:29px;margin-bottom:10px}
+.side a{padding:7px 11px;color:var(--ink);text-decoration:none;font-size:19px;border:1.7px solid transparent;border-radius:var(--box)}
+.side a[aria-current=page]{background:#ffe48d;border-color:var(--ink);box-shadow:2px 2px var(--ink)}
+.side a:hover{background:#fff0bd}
+.admin-main{min-width:0;padding-bottom:50px}
+.admin-main h1{margin-bottom:19px}
+.admin-main h2{font-size:27px;margin-bottom:13px}
+.admin-main h3,.admin-main p,.admin-main details{margin-block:9px}
+.admin-main label{margin:15px 0}
+.admin-main .block{padding:22px 25px}
+.admin-main .block form>.btn{margin:16px 0 8px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:13px;margin:18px 0}
+.metrics .paper{padding:14px 15px;border-radius:var(--box);border-width:2px}
+.metrics .paper:nth-child(4n+1){background:#e7f3ff}
+.metrics .paper:nth-child(4n+3){background:#e4f6ea}
+.metrics .paper:nth-child(4n+4){background:#fff3c8}
+.metrics small{color:#474944;font-size:17px}
+.metrics strong{font-size:30px;display:block;margin-top:5px}
+.bars{display:flex;align-items:flex-end;gap:10px;overflow:auto;min-height:158px}
+.bars div{flex:1;min-width:40px;text-align:center}
+.bars i{display:block;width:62%;max-width:43px;margin:3px auto;border:1.8px solid var(--ink);background:#87c6f6;border-radius:var(--box)}
+.bars div:last-child i{background:var(--yellow)}
+.bars small{font-size:16px}
+.scrolltable{max-width:100%;overflow:auto;background:white;border:2px solid var(--line);border-radius:var(--box);margin:18px 0}
+.admin table{border-collapse:collapse;min-width:490px;width:100%;font-size:18px}
+th,td{text-align:left;padding:12px 13px;border-bottom:1px dashed #bdbdb3;line-height:1.4;overflow-wrap:break-word;max-width:400px}
+th{font-size:19px;background:#f6f3e7;font-weight:400;-webkit-text-stroke:.016em;border-bottom:1.5px solid var(--ink)}
+.admin tbody tr:last-child td{border:0}
+.admin tbody tr:hover{background:#fcfaf0}
+.admin table input{min-width:100px}
+.admin td form,.tools,.pager{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px}
+.admin td form{gap:10px;min-width:146px}
+.admin td button[value=delete],.admin td button[value=lock]{color:#9a2e29}
+.admin .tools{margin:15px 0;gap:12px}
+.admin .tools input[type=text],.admin .tools input:not([type]),.tools select{width:auto;max-width:245px;flex:1 1 150px;font-size:18px;margin:0}
+.pager{justify-content:center;margin-bottom:20px}
+.flash{padding:10px 16px;background:#def4e9;border:1.5px solid var(--line);border-radius:var(--box)}
+@media(max-width:940px){
+ .desk{display:block;padding:14px 16px}
+ .side{position:static;flex-direction:row;flex-wrap:wrap;margin:0 0 16px;padding:4px;gap:5px}
+ .side strong{display:none}
+ .side a{font-size:17px;padding:4px 6px}
+ .admin .topbar{flex-wrap:wrap}
+ .admin .topbar>a:not(.wordmark){display:none}
+ .admin .profile b{max-width:120px;overflow:hidden;white-space:nowrap}
+}
+@media(max-width:680px){
+ .tutor .wrap{padding:10px 9px}
+ .tutor .heading{margin:0 5px 10px}
+ .tutor h1{font-size:28px}
+ .classroom{height:calc(100dvh - 188px);min-height:440px;padding:10px 12px 6px}
+ #messages{padding:6px 3px}
+ .intro-bot .apple{width:40px;height:40px}
+ .intro-bot b{font-size:20px}
+ .intro-bot,.dialog{font-size:17px}
+ .compose .suggest{overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px}
+ .compose .suggest button{white-space:nowrap;flex:none}
+ .chat-info small:first-child{display:none}
+ .compose select{font-size:16px}
+ .write{gap:8px}
+ .write .btn{padding-inline:10px;font-size:18px}
+ .write .btn svg{display:none}
+ .write textarea{font-size:17px;padding:6px 9px}
+ .admin-main .block{padding:16px}
+ .admin .profile b{display:none}
+ .metrics{grid-template-columns:1fr 1fr;gap:9px}
+ .metrics .paper{padding:11px 12px}
+ .metrics strong{font-size:25px}
+ .metrics small{font-size:16px}
+ th,td{padding:9px 10px}
+ .admin .tools select,.admin .tools input:not([type]){max-width:none}
+ .admin-main .buttons .btn{width:auto;font-size:18px;padding:5px 10px}
+}
+a.who{color:inherit;text-decoration:none}
+a.who:hover small{color:var(--blue);text-decoration:underline}
+@media(max-width:480px){
+ .profile .who{display:flex}
+ .profile .who b,.profile .planet{display:none}
+ .profile .who small{display:block;max-width:47px;font-size:13px;text-align:center}
+}
+@media(max-width:365px){
+ .wordmark .emblem .magnet,.wordmark .emblem .atom{display:none}
+}

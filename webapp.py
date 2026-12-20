@@ -1,5 +1,8 @@
 """WSGI entry point for the hosted PhysicStart app (Python 3.10+)."""
-import hashlib
+import json
+import os
+import traceback
+from http import HTTPStatus
 import hmac
 import re
 import secrets
@@ -12,8 +15,13 @@ from urllib.parse import parse_qs
 from pathlib import Path
 
 from drawings import brand, document
-from lessons import check_i, lesson_id, render, respond
-from storage import accounts, progress
+import admin
+import chat
+import catalog
+import newton
+from lessons import render, hidden
+from access import (reset,limit_attempts,authenticate,hash_token,Download,Problem,quiz_token)
+from storage import accounts,attach,activity,settings,get
 from variants import issue, grade
 
 WEEK = 7 * 86400
@@ -23,12 +31,10 @@ def cookie(name, token, seconds):
     return ("Set-Cookie", f"{name}={token}; Path=/; Max-Age={seconds}; Secure; HttpOnly; SameSite=Lax")
 
 
-def hash_token(token):
-    return hashlib.sha256(token.encode()).hexdigest()
 
 
 # The server exposes these two static files, never the surrounding directory.
-ASSETS = {"/theme.css": "text/css; charset=utf-8", "/ink.woff": "font/woff"}
+ASSETS = {"/site.js":"application/javascript; charset=utf-8","/theme.css": "text/css; charset=utf-8", "/ink.woff": "font/woff"}
 
 
 def form_page(path, csrf, message=""):
@@ -67,156 +73,244 @@ def error_page(message):
         <a class="btn" href="/">Về trang chính</a></section></main>""", "account")
 
 
-def credentials(password, salt):
-    return hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 600_000)
+def change_form(user):
+    label='Đổi mật khẩu tạm thời' if user['force_change'] else 'Đổi mật khẩu'
+    return document('Đổi mật khẩu',f"""<main class="auth"><section class="paper signin">
+        {brand()}<h2>{label}</h2>
+        <form action="/password" method="post">{hidden(csrf=user['csrf'])}
+        <label>Mật khẩu hiện tại<input type="password" name="old" required autocomplete="current-password"></label>
+        <label>Mật khẩu mới<input type="password" name="password" required minlength="10" maxlength="128" autocomplete="new-password"></label>
+        <label>Nhập lại mật khẩu mới<input type="password" name="again" required autocomplete="new-password"></label>
+        <button class="btn red">Đổi và đăng nhập lại</button></form>
+        <form action="/logout" method="post">{hidden(csrf=user['csrf'])}<button>Đăng xuất</button></form>
+        </section></main>""",'account')
 
+def reference(db,cat,user,f):
+    b,i,seed,rev=[int(f[k]) for k in ('b','i','seed','rev')]
+    if not (cat.has(b,i) and 0<=seed<2**52):
+        raise Problem('Câu hỏi không còn mở.',404)
+    sig=quiz_token(get(db,'secret'),user['id'],b,i,seed,rev)
+    if not f['token'].isascii() or not hmac.compare_digest(sig,f['token']):
+        raise Problem('Phiên bản đề không hợp lệ. Hãy mở lại câu hỏi.',403)
+    return newton.ref_for(db,cat,b,i,seed,rev)
 
-def limit_attempts(db, ip):
-    now = int(time.time())
-    key = hash_token(ip)
-    with db:
-        db.execute("DELETE FROM limits WHERE expires<=?", (now,))
-        db.execute("""INSERT INTO limits VALUES(?,1,?) ON CONFLICT(bucket)
-                      DO UPDATE SET attempts=attempts+1""", (key, now+300))
-        return db.execute("SELECT attempts FROM limits WHERE bucket=?", (key,)).fetchone()[0] <= 100
+def submit(db,cat,user,fields):
+    ref=reference(db,cat,user,fields)
+    b,i,seed,rev=[ref[k] for k in ('b','i','seed','rev')]
+    question=newton.exact(db,cat,ref)
+    answer=fields['answer'].strip()
+    if not answer or len(answer)>160:
+        raise Problem('Hãy nhập câu trả lời tối đa 160 ký tự.')
+    if question['options']:
+        index=int(answer)
+        if index not in range(len(question['options'])):
+            raise Problem('Phương án không hợp lệ.')
+        answer=question['options'][index]
+    ok=int(grade(question,answer))
+    c=db.execute('''INSERT OR IGNORE INTO log(b,i,seed,rev,token,ok,reply,stamp)
+                  VALUES(?,?,?,?,?,?,?,?)''',(b,i,seed,rev,fields['token'],ok,answer,int(time.time())))
+    if c.rowcount:
+        from storage import add_score
+        add_score(db,b,i,1,ok)
+        activity(db,user['id'],attempts=1)
+    result=db.execute('SELECT id FROM log WHERE token=?',(fields['token'],)).fetchone()[0]
+    return f'/?p=result&id={result}'
 
+def params(raw):
+    values=parse_qs(raw,keep_blank_values=True,max_num_fields=48,errors='strict')
+    if any(len(v)!=1 for v in values.values()):
+        raise Problem('Trường bị trùng.')
+    return {k:v[0] for k,v in values.items()}
 
-def authenticate(db, path, fields):
-    name = fields.get("name", "").strip().lower()
-    password = fields.get("password", "")
-    if not re.fullmatch(r"[a-z0-9_]{3,32}", name) or not 1 <= len(password) <= 128:
-        raise ValueError("Kiểm tra tên đăng nhập và mật khẩu.")
-    if path == "/register":
-        if len(password) < 10:
-            raise ValueError("Chọn mật khẩu dài ít nhất 10 ký tự.")
-        salt = secrets.token_bytes(16)
-        digest = credentials(password, salt)
+def check_csrf(expected,submitted):
+    if not expected or not submitted.isascii() or not hmac.compare_digest(expected,submitted):
+        raise Problem('Phiên biểu mẫu đã hết hoặc không hợp lệ. Tải lại trang nhé.',403)
+
+def guard(cfg,page):
+    key={'q':'practice','grade':'practice','result':'practice','ask':'tutor',
+         'chat':'tutor','new':'tutor','clear':'tutor'}.get(page,page)
+    if not cfg.get(key,1) or (page=='ask' and not cfg['practice']):
+        raise Problem('Tính năng này đang tạm đóng.',403)
+    if page=='lesson' and not any(cfg[k] for k in ('practice','roadmap','find')):
+        raise Problem('Bài học đang tạm đóng.',403)
+
+def run(db,env,path,headers):
+    method=env['REQUEST_METHOD']
+    jar=SimpleCookie()
+    jar.load(env.get('HTTP_COOKIE',''))
+    def value(key):
+        return jar[key].value if key in jar else ''
+    token_hash=hash_token(value('ps_session'))
+    query=params(env.get('QUERY_STRING',''))
+    posting=method=='POST'
+    auth=path in ('/register','/login')
+    f=None
+    if posting:
+        if env.get('HTTP_SEC_FETCH_SITE')=='cross-site':
+            raise Problem('Yêu cầu khác nguồn.',403)
+        size=int(env.get('CONTENT_LENGTH') or 0)
+        if size<1 or size>(2100000 if path=='/admin' else 20000):
+            raise Problem('Kích thước biểu mẫu không hợp lệ.',413)
+        f=params(env['wsgi.input'].read(size).decode())
+        db.execute('BEGIN IMMEDIATE')
+    user=db.execute("""SELECT users.id,name,role,force_change,csrf FROM sessions
+                      JOIN users ON users.id=sessions.user_id
+                      WHERE hash=? AND expires>? AND locked=0""",(token_hash,int(time.time()))).fetchone()
+    cfg=settings(db)
+    if auth:
+        if user:
+            return '/'
+        if path=='/register' and cfg['maintenance']:
+            raise Problem('Đang bảo trì. Đăng ký tạm đóng.',503)
+        pre=value('ps_form')
+        if not re.fullmatch('[0-9a-f]{48}',pre):
+            if posting:
+                raise Problem('Mở lại biểu mẫu đăng nhập.',403)
+            pre=secrets.token_hex(24)
+            headers.append(cookie('ps_form',pre,3600))
+        if not posting:
+            return form_page(path,pre)
+        check_csrf(pre,f.get('csrf',''))
+        allowed=(limit_attempts(db,'ip:'+env.get('REMOTE_ADDR',''),100)
+                 and limit_attempts(db,'name:'+f.get('name','').strip().lower()[:32],15))
+        if not allowed:
+            db.commit()
+            raise Problem('Đã thử nhiều lần. Vui lòng đợi 5 phút.',429)
         try:
-            with db:
-                return db.execute("INSERT INTO users(name,salt,digest) VALUES(?,?,?)",
-                                  (name, salt, digest)).lastrowid
-        except sqlite3.IntegrityError:
-            raise ValueError("Tên đăng nhập này đã được dùng.") from None
-    row = db.execute("SELECT id,salt,digest FROM users WHERE name=?", (name,)).fetchone()
-    digest = credentials(password, row[1] if row else bytes(16))
-    if row and hmac.compare_digest(digest, row[2]):
-        return row[0]
-    raise ValueError("Tên đăng nhập hoặc mật khẩu chưa đúng.")
-
-
-def submit(db, fields):
-    b = lesson_id(fields)
-    if fields["p"] == "chat":
-        ask = fields["ask"].strip()[:600]
-        if not ask:
-            raise ValueError()
-        db.execute("INSERT INTO chat VALUES(?,?)", (ask, respond(b, ask)))
-        return f"/?p=tutor&b={b}"
-    if fields["p"] != "grade":
-        raise ValueError()
-    i = check_i(fields, b)
-    seed = int(fields["seed"])
-    token = fields["token"]
-    answer = fields["answer"].strip()[:160]
-    if not 0 <= seed < 2**52 or not answer or not re.fullmatch("[a-f0-9]{32}", token):
-        raise ValueError()
-    question = issue(b, i, seed)
-    if question["options"]:
-        index = int(answer)
-        if index not in range(len(question["options"])):
-            raise ValueError()
-        answer = question["options"][index]
-    db.execute("INSERT OR IGNORE INTO log(b,i,seed,token,ok,reply) VALUES(?,?,?,?,?,?)",
-               (b, i, seed, token, grade(question, answer), answer))
-    result = db.execute("SELECT id FROM log WHERE token=?", (token,)).fetchone()[0]
-    return f"/?p=result&id={result}"
-
-
-def application(environ, start_response):
-    headers = [("Content-Type","text/html; charset=utf-8"), ("Cache-Control","no-store"),
-               ("X-Content-Type-Options","nosniff"), ("X-Frame-Options","DENY"),
-               ("Referrer-Policy","same-origin")]
-    def send(status, body=""):
-        if status[0] in "45" and not body.startswith("<!doctype"):
-            body = error_page(body)
-        data = body.encode()
-        start_response(status, headers + [("Content-Length", str(len(data)))])
-        return [data]
-    def redirect(location):
-        headers.append(("Location", location))
-        return send("303 See Other")
-    method = environ["REQUEST_METHOD"]
-    path = environ.get("PATH_INFO","/")
-    if path in ASSETS and method in {"GET", "HEAD"}:
+            uid=authenticate(db,path,f)
+        except ValueError as exc:
+            db.commit()
+            return (400,form_page(path,pre,str(exc)))
+        role,force=db.execute('SELECT role,force_change FROM users WHERE id=?',(uid,)).fetchone()
+        if cfg['maintenance'] and role!='admin':
+            db.commit()
+            raise Problem('Web đang bảo trì. Em quay lại sau nhé.',503)
+        token=secrets.token_hex(32)
+        now=int(time.time())
+        db.execute('DELETE FROM sessions WHERE hash=?',(token_hash,))
+        db.execute('DELETE FROM sessions WHERE hash IN (SELECT hash FROM sessions WHERE expires<=? LIMIT 64)',(now,))
+        db.execute("INSERT INTO sessions VALUES(?,?,?,?)",(hash_token(token),uid,secrets.token_hex(24),now+WEEK))
+        activity(db,uid)
+        headers.extend([cookie('ps_session',token,WEEK),cookie('ps_form','',0)])
+        return '/password' if force else '/'
+    if not user:
+        if path in ('/admin','/chat'):
+            raise Problem('Đăng nhập để tiếp tục.',403)
+        return '/login'
+    if path=='/admin' and user['role']!='admin':
+        raise Problem('Cần quyền quản trị.',403)
+    if posting:
+        check_csrf(user['csrf'],f.get('csrf',''))
+    if path=='/logout':
+        db.execute('DELETE FROM sessions WHERE hash=?',(token_hash,))
+        headers.append(cookie('ps_session','',0))
+        return '/login'
+    if user['role']!='admin' and cfg['maintenance']:
+        raise Problem('Web đang bảo trì. Em quay lại sau nhé.',503)
+    if path=='/password':
+        if not posting:
+            return change_form(user)
+        if f['old']==f['password'] or f['again']!=f['password']:
+            raise Problem('Mật khẩu mới phải khác mật khẩu cũ và hai lần nhập phải giống nhau.')
+        if not limit_attempts(db,'pw:'+str(user['id']),10):
+            db.commit()
+            raise Problem('Thử lại sau 5 phút.',429)
         try:
-            data = Path(__file__).with_name(path[1:]).read_bytes()
+            authenticate(db,'/login',dict(name=user['name'],password=f['old']))
+        except ValueError:
+            db.commit()
+            raise Problem('Mật khẩu cũ chưa đúng.') from None
+        reset(db,user['id'],f['password'],0)
+        headers.append(cookie('ps_session','',0))
+        return '/login'
+    if user['force_change']:
+        if path=='/chat':raise Problem('Cần đổi mật khẩu tạm.',403)
+        return '/password'
+    if path=='/admin':
+        if posting and f.get('op')=='backup' and not limit_attempts(db,'backup:'+str(user['id']),8):
+            db.commit()
+            raise Problem('Giới hạn tám yêu cầu sao lưu trong 5 phút.',429)
+        activity(db,user['id'])
+        try:
+            return admin.handle(db,user,query,f)
+        except ValueError as exc:
+            if posting and f.get('op')=='backup' and f.get('tab')=='backup':
+                db.commit()
+            error=str(exc)
+            if error and not error.startswith(('invalid literal','too many','not enough','Exceeds','Max number','could not')):
+                raise Problem(error) from None
+            raise
+    page=f.get('p','') if posting else query.get('p','home')
+    guard(cfg,page)
+    cat=catalog.current(db)
+    attach(db,user['id'])
+    if not posting:
+        activity(db,user['id'])
+        return render(db,query,user,cat,cfg)
+    if path=='/chat' and page!='chat':
+        raise Problem('Tin nhắn không hợp lệ.')
+    if page=='grade':
+        return submit(db,cat,user,f)
+    if page not in ('chat','clear','new','ask'):
+        raise Problem('Thao tác không hợp lệ.')
+    ref=None
+    if page=='ask' and not f.get('record'):
+        ref=reference(db,cat,user,f)
+    result=chat.respond(db,cat,user,cfg,f,ref)
+    if path=='/chat':
+        return result
+    return '/?p=tutor'
+
+def application(environ,start_response):
+    path=environ.get('PATH_INFO','/')
+    method=environ['REQUEST_METHOD']
+    headers=[('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),
+             ('X-Frame-Options','DENY'),('Referrer-Policy','same-origin'),
+             ('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'")]
+    def send(status,data,mime='text/html; charset=utf-8'):
+        if isinstance(data,dict):
+            data=json.dumps(data,ensure_ascii=False)
+            mime='application/json; charset=utf-8'
+        if isinstance(data,str):data=data.encode()
+        if isinstance(data,bytes):
+            length=len(data)
+            body=[data] if method!='HEAD' else []
+        else:
+            from wsgiref.util import FileWrapper
+            length=os.fstat(data.fileno()).st_size
+            body=FileWrapper(data,65536)
+        start_response(f'{status} {HTTPStatus(status).phrase}',headers+[('Content-Type',mime),('Content-Length',str(length))])
+        return body
+    def fail(code,text):
+        return send(code,dict(error=text) if path=='/chat' else error_page(text))
+    if path in ASSETS and method in ('GET','HEAD'):
+        try:
+            content=Path(__file__).with_name(path[1:]).read_bytes()
         except FileNotFoundError:
-            return send("404 Not Found", "Thiếu tệp giao diện.")
-        start_response("200 OK", [("Content-Type", ASSETS[path]),
-                                   ("X-Content-Type-Options", "nosniff"),
-                                   ("Cache-Control", "public, max-age=86400"),
-                                   ("Content-Length", str(len(data)))])
-        return [data] if method == "GET" else []
-    if path not in {"/", "/login", "/logout", "/register"}:
-        return send("404 Not Found","Không tìm thấy trang.")
-    if method not in {"GET", "POST"} or (path == "/logout" and method != "POST"):
-        return send("405 Method Not Allowed","Phương thức không phù hợp.")
+            return fail(404,'Thiếu tệp giao diện.')
+        headers[0]=('Cache-Control','public, max-age=86400')
+        return send(200,content,ASSETS[path])
+    if path not in ('/','/admin','/password','/register','/login','/logout','/chat'):
+        return fail(404,'Không tìm thấy trang.')
+    if method not in ('GET','POST') or method!='POST' and path in ('/logout','/chat'):
+        return fail(405,'Phương thức không phù hợp.')
     try:
-        jar = SimpleCookie()
-        jar.load(environ.get("HTTP_COOKIE",""))
-        def value(key):
-            return jar[key].value if key in jar else ""
-        auth_form = path in {"/login","/register"}
-        token_hash = hash_token(value("ps_session"))
-        with closing(accounts()) as system:
-            session = system.execute("""SELECT users.id,users.name,sessions.csrf
-                        FROM sessions JOIN users ON users.id=sessions.user_id
-                        WHERE hash=? AND expires>?""",(token_hash, int(time.time()))).fetchone()
-            if method == "GET" and auth_form:
-                if session:
-                    return redirect("/")
-                preauth = value("ps_form")
-                if not re.fullmatch("[0-9a-f]{48}", preauth):
-                    preauth = secrets.token_hex(24)
-                    headers.append(cookie("ps_form", preauth, 3600))
-                return send("200 OK", form_page(path, preauth))
-            if not auth_form and not session:
-                return redirect("/login")
-            if method == "GET":
-                query = parse_qs(environ.get("QUERY_STRING",""), max_num_fields=20)
-                with closing(progress(session[0])) as db:
-                    html = render(db, {k:v[-1] for k,v in query.items()}, session[1], session[2])
-                return send("200 OK", html)
-            size = int(environ.get("CONTENT_LENGTH") or 0)
-            if not 0 < size <= 8192:
-                return send("400 Bad Request","Biểu mẫu không hợp lệ.")
-            raw = environ["wsgi.input"].read(size).decode()
-            fields = {k:v[-1] for k,v in parse_qs(raw,max_num_fields=20).items()}
-            expected = value("ps_form") if auth_form else session[2]
-            submitted = fields.get("csrf","")
-            if not expected or not submitted.isascii() or not hmac.compare_digest(expected.encode(),submitted.encode()):
-                return send("403 Forbidden",'Phiên đã hết hạn. Hãy mở lại trang để tiếp tục.')
-            if auth_form:
-                if not limit_attempts(system, environ.get("REMOTE_ADDR","")):
-                    return send("429 Too Many Requests","Vui lòng thử lại sau 5 phút.")
-                try:
-                    uid = authenticate(system, path, fields)
-                except ValueError as exc:
-                    return send("400 Bad Request",form_page(path,expected,str(exc)))
-                session_token = secrets.token_hex(32)
-                with system:
-                    system.execute("DELETE FROM sessions WHERE expires<=? OR hash=?", (int(time.time()), token_hash))
-                    system.execute("INSERT INTO sessions VALUES(?,?,?,?)",
-                              (hash_token(session_token),uid,secrets.token_hex(24),int(time.time())+WEEK))
-                headers.extend([cookie("ps_session",session_token,WEEK),cookie("ps_form","",0)])
-                return redirect("/")
-            if path == "/logout":
-                with system:
-                    system.execute("DELETE FROM sessions WHERE hash=?", (token_hash,))
-                headers.append(cookie("ps_session","",0))
-                return redirect("/login")
-            with closing(progress(session[0])) as db, db:
-                target = submit(db,fields)
-            return redirect(target)
-    except (ValueError, KeyError, OverflowError, CookieError):
-        return send("400 Bad Request", 'Dữ liệu không hợp lệ. Hãy kiểm tra lại thông tin vừa nhập.')
+        with closing(accounts()) as db,db:
+            response=run(db,environ,path,headers)
+        if isinstance(response,Download):
+            headers.append(('Content-Disposition',f'attachment; filename="{response.name}"'))
+            return send(200,response.data,response.mime)
+        if isinstance(response,tuple):
+            return send(*response)
+        if isinstance(response,str) and response.startswith('/'):
+            headers.append(('Location',response))
+            return send(303,'')
+        return send(200,response)
+    except Problem as e:
+        return fail(e.status,str(e))
+    except (ValueError,KeyError,OverflowError,CookieError,UnicodeError) as e:
+        # Do not send raw parser exceptions or submitted secrets back to clients.
+        return fail(400,'Dữ liệu chưa hợp lệ. Hãy quay lại kiểm tra các trường đã nhập.')
+    except (sqlite3.Error,OSError):
+        traceback.print_exc(file=environ.get('wsgi.errors'))
+        return fail(503,'Chưa thể truy cập dữ liệu. Kiểm tra dung lượng và thử lại sau.')
