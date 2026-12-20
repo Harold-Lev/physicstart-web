@@ -122,6 +122,52 @@ def read(n):
     return titles, ''.join(blocks)
 
 
+# Keep grade 10 URLs unchanged. Later grades have chapter anchors only.
+PREVIEW_CHAPTERS = {
+    '11': (
+        ('Dao động', 'planet'),
+        ('Sóng', 'atom'),
+        ('Điện trường', 'magnet'),
+        ('Dòng điện. Mạch điện', 'bulb'),
+    ),
+    '12': (
+        ('Vật lí nhiệt', 'bulb'),
+        ('Khí lí tưởng', 'lab'),
+        ('Từ trường', 'magnet'),
+        ('Vật lí hạt nhân', 'atom'),
+    ),
+}
+
+
+def grade_links(active):
+    from lessons import url
+    links = []
+    for grade in ('10', *PREVIEW_CHAPTERS):
+        target = url('theory') if grade == '10' else url('theory', grade=grade)
+        current = ' aria-current="page"' if grade == active else ''
+        links.append(f'<a class="btn" href="{target}"{current}>Lớp {grade}</a>')
+    return '<div class="grades" role="navigation" aria-label="Chọn lớp">' + ''.join(links) + '</div>'
+
+
+def preview_grade(grade):
+    from lessons import heading
+    chapters = PREVIEW_CHAPTERS[grade]
+    out = heading('Lý thuyết') + grade_links(grade)
+    out += f'<div class="shelf">Vật lí {grade} · Kết nối tri thức · {len(chapters)} chương</div>'
+    jumps, sections = [], []
+    for i, (name, art) in enumerate(chapters, 1):
+        label = 'Chương ' + ('I','II','III','IV')[i-1]
+        jumps.append(f'<a href="#chuong-{i}" aria-label="{label} · {h(name)}">{label}</a>')
+        sections.append(f"""
+            <section class="paper future-chapter" tabindex="-1" id="chuong-{i}" aria-labelledby="ten-{i}">
+                {icon(art)}
+                <div><h2 id="ten-{i}">{label} · {h(name)}</h2>
+                <p>Nội dung đang cập nhật</p></div>
+            </section>""")
+    out += '<div class="jump-chapters" id="danh-sach-chuong">' + ''.join(jumps) + '</div>'
+    return out + ''.join(sections) + '<a class="back" href="#danh-sach-chuong">↑ Về danh sách chương</a>'
+
+
 def contents(args):
     from lessons import heading, badge, url, hidden
     term = args.get('s','').strip()[:100]
@@ -132,7 +178,7 @@ def contents(args):
         <input name="s" type="search" value="{h(term)}" maxlength="100"
                aria-label="Số hoặc tên bài lý thuyết" placeholder="Tìm theo số hoặc tên bài…">
         <button aria-label="Tìm">{icon('search')}</button></form>"""
-    out = heading('Lý thuyết',search)
+    out = heading('Lý thuyết',search) + grade_links('10')
     out += f"""<div class="shelf">
         <span>Vật lí 10 · Kết nối tri thức · {len(BOOK)} bài</span>
         <a class="btn small" href="{url('theory',ref='si')}">{icon('book')} Công thức và đơn vị SI</a></div>"""
@@ -166,6 +212,11 @@ def contents(args):
 
 def view(args, cfg):
     from lessons import heading, link, badge, url
+    grade = args.get('grade', '10')
+    if grade in PREVIEW_CHAPTERS:
+        return f'Lý thuyết lớp {grade}', preview_grade(grade)
+    if grade != '10':
+        raise Problem('Chưa có lớp này.',404)
     if args.get('ref')=='si':
         title = 'Công thức và đơn vị SI'
         back = f'<a class="back" href="{url("theory")}">{icon("back")} Tất cả bài lý thuyết</a>'

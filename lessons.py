@@ -123,8 +123,8 @@ def home(latest,cat,cfg):
             feature('roadmap','book','Xem lộ trình','Đang cập nhật','blue','Khám phá các bài học Vật lí 10 theo từng chương.',''),
             feature('practice','practice','Vào luyện tập','Đang cập nhật','gold','Ôn lại kiến thức qua các dạng bài tập.','')]
     from theory import BOOK
-    cards.insert(0,feature('theory','bulb','Xem lý thuyết',f'{len(BOOK)} bài','gold',
-        'Đọc lý thuyết, tra công thức và xem ví dụ theo từng bài trong sách giáo khoa.',''))
+    cards.insert(0,feature('theory','bulb','Xem lý thuyết','Lớp 10–12','gold',
+        f'{len(BOOK)} bài lớp 10 và bảng công thức. Lớp 11 và 12 đang cập nhật.',''))
     return out+'<div class="stack">'+''.join(card for key,card in zip(("theory","roadmap","practice","lab","tutor"),cards) if cfg[key])+'</div>'
 
 
