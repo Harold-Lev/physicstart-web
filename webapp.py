@@ -21,7 +21,7 @@ import catalog
 import newton
 from lessons import render, hidden
 from access import (reset,limit_attempts,authenticate,hash_token,Download,Problem,quiz_token)
-from storage import accounts,attach,activity,settings,get
+from storage import EXERCISES_PAUSED,accounts,attach,activity,settings,get
 from variants import issue, grade
 
 WEEK = 7 * 86400
@@ -241,6 +241,10 @@ def run(db,env,path,headers):
                 raise Problem(error) from None
             raise
     page=f.get('p','') if posting else query.get('p','home')
+    if EXERCISES_PAUSED and posting:
+        if page in ('ask','grade') or f.get('record'):
+            raise Problem('Nội dung đang cập nhật',409)
+        cfg=dict(cfg,practice=0)
     guard(cfg,page)
     cat=catalog.current(db)
     attach(db,user['id'])

@@ -10,6 +10,7 @@ import time
 from contextlib import closing
 from pathlib import Path
 
+EXERCISES_PAUSED = True
 TZ = dt.timezone(dt.timedelta(hours=7))
 FEATURES = {'find':'Tìm bài', 'roadmap':'Lộ trình học', 'practice':'Luyện tập',
             'lab':'Phòng thí nghiệm', 'tutor':'Gia sư Newton'}
@@ -171,6 +172,21 @@ def migrate(db):
         put(db,'schema',4)
         db.execute('PRAGMA user_version=4')
 
+def archive_exercises(db):
+    # One-time reversible reset. Keep old IDs, revisions and private progress.
+    if get(db,'exercise_reset_41'):
+        return
+    with db:
+        db.execute('BEGIN IMMEDIATE')
+        if get(db,'exercise_reset_41'):
+            return
+        count=db.execute("""UPDATE items SET state='deleted',modified=modified+1
+                            WHERE family='question' AND state!='deleted'""").rowcount
+        db.execute("DELETE FROM imports")
+        db.execute("UPDATE config SET v=CAST(v AS INTEGER)+1 WHERE k='generation'")
+        put(db,'exercise_reset_41',1)
+        audit(db,'Hệ thống','Chuyển bài tập cũ vào thùng rác',str(count))
+
 def accounts():
     db=connect(data_dir()/'accounts.sqlite3')
     try:
@@ -179,6 +195,7 @@ def accounts():
             raise RuntimeError("Phiên bản dữ liệu mới hơn mã nguồn")
         if version<4:
             migrate(db)
+        archive_exercises(db)
         return db
     except Exception:
         db.close()

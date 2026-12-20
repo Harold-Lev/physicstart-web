@@ -7,7 +7,7 @@ from variants import issue,grade,unit_for,norm
 from retrieval import normalized,intent,index_for,match_problem
 from physics import read_problem,plain,check,measurement,HELP,QUANTITY
 
-UNKNOWN='Mình chưa xác định được chủ đề. Em cho biết bài đang học và đại lượng cần tìm, hoặc gửi mã câu như B03-C041 nhé.'
+UNKNOWN='Mình chưa xác định được chủ đề. Em cho biết bài đang học và đại lượng cần tìm nhé.'
 QUICK=('Giải thích dễ hiểu hơn','Cho mình ví dụ','Gợi ý bước tiếp theo','Kiểm tra đáp án','Cho bài tương tự','Xem lời giải đầy đủ')
 
 def ref_for(db,cat,b,i,seed=None,rev=None,reply=None):
@@ -138,10 +138,13 @@ def turn(db,cat,ctx,raw,lesson=0,practice=True,ref=None):
         ctx.clear()
     ctx['generation']=cat.key[1]
     if t in ('chao','hi','chao newton','xin chao','hello'):
-        return 'Chào em! Em có thể hỏi về ba bài mở đầu Vật lí 10, nhập các lần đo hoặc gửi mã câu hỏi.', 'Chào hỏi'
+        return 'Chào em! Em có thể hỏi về ba bài mở đầu Vật lí 10, hoặc nhập các lần đo để tính sai số.', 'Chào hỏi'
     if t in ('cam on','cam on ban','ok','cam on thay'):
-        return 'Rất vui được học cùng em. Muốn thử một câu tương tự không?', 'Trao đổi'
+        return 'Rất vui được học cùng em. Em muốn tìm hiểu thêm điều gì?', 'Trao đổi'
     code=CODE.search(raw)
+    if not practice and (code or action=='similar' or t=='tao vi du moi'):
+        ctx.clear()
+        return 'Nội dung đang cập nhật','Luyện tập'
     if code:
         b,i=int(code[1]),int(code[2])-1
         if not practice or not cat.has(b,i):
@@ -257,7 +260,7 @@ def turn(db,cat,ctx,raw,lesson=0,practice=True,ref=None):
             if 'sai so' in t or 'trung binh' in t:
                 return HELP,card['title']
         if action=='check':
-            return 'Em gửi đề và kết quả cần kiểm tra, hoặc mở câu hỏi rồi bấm Hỏi Newton nhé.',card['title']
+            return 'Em gửi đề và kết quả cần kiểm tra nhé.',card['title']
         if action=='example' and not card.get('example') and practice and card.get('related'):
             m=CODE.fullmatch(card['related'])
             if m and cat.has(int(m[1]),int(m[2])-1):

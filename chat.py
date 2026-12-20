@@ -105,7 +105,7 @@ def view(db,cat,user,cfg,a):
     selected=int(a.get('b',0))
     options='<option value="0">Tự nhận diện bài</option>'+''.join(
         f'<option value="{b}" {"selected" if b==selected else ""}>{h(cat.title(b))}</option>' for b in cat.lessons)
-    shortcuts=''.join(f'<button type="button" data-text="{label}">{label}</button>' for label in newton.QUICK)
+    shortcuts=''.join(f'<button type="button" data-text="{label}">{label}</button>' for label in newton.QUICK if cfg['practice'] or label!='Cho bài tương tự')
     apple=icon('apple').replace('<svg ','<svg id="newton-avatar" ')
     return heading('Gia sư Newton',badge('Vật lí 10','rose'))+f"""
     <section class="paper classroom">
@@ -117,7 +117,7 @@ def view(db,cat,user,cfg,a):
     <div id="messages" tabindex="0" aria-label="Hội thoại">
         {old}
         <div class="intro-bot">{apple}<div><b>Chào em, mình là Newton!</b>
-          <p>Hỏi về bài học, gửi mã câu hoặc nhập các lần đo. Ví dụ “10,1; 10,2; 10,3 cm. Sai số dụng cụ 0,05 cm”.</p>
+          <p>Hỏi về bài học hoặc nhập các lần đo. Ví dụ “10,1; 10,2; 10,3 cm. Sai số dụng cụ 0,05 cm”.</p>
           <small>Mình dùng kiến thức đã duyệt và các phép tính có sẵn. Em đừng gửi thông tin cá nhân nhé.</small></div></div>
         <div id="recent" role="log" aria-live="polite">{active}</div>
         <div class="suggest" id="versions">{choices(db,cat,ctx,cfg)}</div>

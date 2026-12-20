@@ -110,6 +110,9 @@ def report(db):
         n,q,m=data.get(day,(0,0,0))
         chart+=f'<div title="{day} · {q} lượt làm · {m} tin"><b>{n}</b><i style="height:{2+100*n//mx}px"></i><small>{day[8:]}/{day[5:7]}</small></div>'
     out+=panel('Người hoạt động · 14 ngày',f'<div class="bars">{chart}</div><p class="fine">Theo ngày Việt Nam, gồm người đã đăng nhập và sử dụng web. Lượt v3 chưa có ngày chỉ tính vào tổng. Dung lượng chỉ gồm SQLite, hạn mức máy chủ còn tính cả mã và tệp khác.</p>')
+    from storage import EXERCISES_PAUSED
+    if EXERCISES_PAUSED:
+        return out+panel('Lộ trình học và luyện tập','Nội dung đang cập nhật. Tổng lượt làm vẫn bao gồm lịch sử cũ.')+topics(db)
     top=db.execute('SELECT b,i,n,n-correct FROM scores WHERE n>0 ORDER BY (n-correct)*1.0/n DESC,n DESC LIMIT 10')
     out+=panel('Câu có tỉ lệ sai cao',table(['Mã','Sai / lượt','Tỉ lệ sai'],[
         (link('question',question_code(b,i),s=question_code(b,i)),f'{w}/{n}',f'{100*w/n:.1f}%') for b,i,n,w in top if w]))
@@ -132,6 +135,8 @@ def subset(db,a):
     term=norm(a.get('s','')[:150])
     where='family=?'
     args=[family]
+    if family=='question' and not a.get('state'):
+        where+=" AND state!='deleted'"
     for k in ('b','state'):
         if a.get(k):
             where+=' AND '+k+'=?'

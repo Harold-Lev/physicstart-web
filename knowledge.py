@@ -1,5 +1,5 @@
 """Seed only. Published records in SQLite are the runtime source of truth."""
-from content import BANK,question_code
+TOPIC_LESSONS = {'Đối tượng và mục tiêu': 1, 'Sự phát triển của Vật lí': 1, 'Vật lí và công nghệ': 1, 'Phương pháp thực nghiệm': 1, 'Phương pháp mô hình': 1, 'Kí hiệu': 2, 'An toàn điện': 2, 'Nhiệt và thủy tinh': 2, 'Quang học': 2, 'Nguy cơ và biển báo': 2, 'Quy tắc thao tác': 2, 'Cách đo': 3, 'Phân loại sai số': 3, 'Sai số trực tiếp': 3, 'Sai số gián tiếp': 3, 'Ghi kết quả': 3}
 from glossary import NOTES
 
 # Topic, aliases, simple explanation, example, typical misconception.
@@ -51,7 +51,7 @@ SPECIAL=[
 
 def articles():
     for tag,aliases,simple,example,mistake in CORE:
-        b,i=next((b,i) for b,qs in BANK.items() for i,q in enumerate(qs) if q['tag']==tag)
+        b=TOPIC_LESSONS[tag]
         extra={'Sai số gián tiếp':('Δ(A ± B) = ΔA + ΔB. Với tích hoặc thương, δ ≈ δA + δB.','Cùng đơn vị với kết quả khi tính Δ, % khi tính δ'),
                'Sai số trực tiếp':('ΔA = ΔĀ + ΔA dụng cụ','Cùng đơn vị với A'),
                'Ghi kết quả':('A = (Ā ± ΔA) đơn vị','Theo đại lượng đang đo'),
@@ -60,43 +60,15 @@ def articles():
         formula,unit=extra.get(tag,('',''))
         yield b,dict(title=tag,aliases=aliases,definition=NOTES[tag],simple=simple,
             detail=NOTES[tag]+' '+example,formula=formula,unit=unit,example=example,mistake=mistake,
-            related=question_code(b,i),patterns='')
+            related='',patterns='')
     for tag,aliases,definition,simple,example,mistake,formula,unit,num in EXTRA:
         yield 3,dict(title=tag,aliases=aliases,definition=definition,simple=simple,
             detail=definition+' '+formula+' '+mistake,formula=formula,unit=unit,example=example,
-            mistake=mistake,related=question_code(3,num-1),patterns='')
+            mistake=mistake,related='',patterns='')
 
     for b,n,title,aliases,definition,simple,example,mistake,unit in SPECIAL:
         yield b,dict(title=title,aliases=aliases,definition=definition,simple=simple,
             detail=definition+' '+example+' '+mistake,formula='',unit=unit,example=example,
-            mistake=mistake,related=question_code(b,n-1),patterns='')
+            mistake=mistake,related='',patterns='')
 
-# Published as editable text with each original numeric question. First line gives
-# the relation; the following line substitutes the numbers for this specific turn.
-WORKINGS={
- (1,58):'s = v × t, trong đó v là tốc độ, t là thời gian.\ns = {a} × 3 = {triple} m.',
- (1,59):'Độ chênh = |vị trí dự đoán − vị trí đo|.\n|{pred} − {a}| = {gap} m.',
- (1,60):'Độ tăng quãng đường = tốc độ × thời gian.\n{a} × 2 = {double} m.',
- (2,45):'Mức vượt = điện áp nguồn − mức tối đa cho phép.\n{hi} − {a} = {gap} V.',
- (2,46):'So sánh giá trị dự kiến với giới hạn từng thang.\n0,6 A < 1,2 A < 3 A. Chỉ thang 3 A bao phủ giá trị cần đo.',
- (3,41):'v = s / t. Quãng đường s tính bằng m, thời gian t tính bằng s.\nv = {double} / 2 = {a} m/s.',
- (3,42):'Chiều dài = số chỉ cuối − số chỉ đầu.\n{hi} − {a} = {gap} cm.',
- (3,43):'Độ chia nhỏ nhất = khoảng giá trị / số khoảng chia đều.\n1 cm = 10 mm. Lấy 10 / 10 = 1 mm.',
- (3,44):'Khối lượng đã hiệu chỉnh = số chỉ − độ lệch điểm không.\nCân đang báo dư {a} g nên trừ {a} g.',
- (3,45):'Ā = (A₁ + A₂ + A₃) / 3.\n({lo} + {a} + {hi}) / 3 = {a} cm.',
- (3,46):'ΔAᵢ = |Aᵢ − Ā|, với Aᵢ là số đo của lần đang xét.\n|{lo} − {a}| = {gap} s.',
- (3,47):'ΔĀ = (ΔA₁ + ΔA₂ + ΔA₃) / 3.\n({gap} + 0 + {gap}) / 3 ≈ {mad} mm.',
- (3,48):'ΔA = độ lệch trung bình + sai số dụng cụ.\n{gap} + 1 = {plus} mm.',
- (3,49):'Theo quy ước của đề, Δ dụng cụ = ĐCNN / 2.\n{g2} / 2 = {gap} mm.',
- (3,50):'δt = Δt / |t| × 100%. Δt là sai số tuyệt đối của thời gian t.\n{gap} / 50 × 100% = {g2}%.',
- (3,51):'Với L = a + b, ta ước lượng ΔL = Δa + Δb.\n{gap} + 2 = {plus2} mm.',
- (3,52):'Với L = a − b, vẫn cộng sai số tuyệt đối.\n0,3 + 0,2 = 0,5 mm.',
- (3,53):'Diện tích S = a × b nên δS ≈ δa + δb.\n{gap}% + 2% = {plus2}%.',
- (3,54):'Tốc độ v = s / t nên δv ≈ δs + δt.\n1% + {gap}% = {plus}%.',
- (3,55):'Δv = |v| × δv, với δv đổi từ phần trăm thành số thập phân.\n10 × {gap} / 100 = {tenth} m/s.',
- (3,56):'Cận dưới = giá trị trung tâm − sai số tuyệt đối.\n{a} − {gap} = {lo} cm.',
- (3,57):'Cận trên = giá trị trung tâm + sai số tuyệt đối.\n{a} + {gap} = {hi} s.',
- (3,58):'ΔA = (cận trên − cận dưới) / 2.\n({hi} − {lo}) / 2 = {gap} mm.',
- (3,59):'Làm tròn giá trị trung bình tới cùng hàng thập phân với sai số.\nVì chữ số hàng phần nghìn là 6, ta tăng hàng phần trăm từ 7 lên 8.',
- (3,60):'1 m = 100 cm.\n0,0{gap} × 100 = {gap} cm.'
-}
+WORKINGS={}

@@ -37,7 +37,7 @@ def preview(db,source):
     if db.execute('SELECT 1 FROM imports WHERE digest=?',(digest,)).fetchone():
         raise ValueError('Tệp này đã được nhập.')
     seen={signature(b,json.loads(body)['stem']) for b,live,draft in
-          db.execute("SELECT b,live,draft FROM items WHERE family='question'") for body in (live,draft) if body}
+          db.execute("SELECT b,live,draft FROM items WHERE family='question' AND state!='deleted'") for body in (live,draft) if body}
     allowed={r[0] for r in db.execute("SELECT b FROM items WHERE family='lesson' AND state!='deleted'")}
     rows=[]
     errors=[]

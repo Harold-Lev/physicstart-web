@@ -9,7 +9,7 @@ from catalog import KINDS,CODE,version,question_code
 from access import quiz_token,Problem
 from variants import norm,issue
 from drawings import icon, brand, document
-from storage import get,FEATURES
+from storage import get,FEATURES,EXERCISES_PAUSED
 
 NAV={'home':'Trang chủ',**FEATURES}
 
@@ -95,7 +95,7 @@ def feature(p, art, label, chip, color, description, note):
 
 def home(latest,cat,cfg):
     formats = ''.join(f'<a href="{url("practice",kind=k)}">{v}</a>' for k, v in KINDS.items())
-    out=heading('Góc học tập',search() if cfg['find'] else '')
+    out=heading('Góc học tập',search() if cfg['find'] and not EXERCISES_PAUSED else '')
     for kind,label in [('notice','Thông báo'),('update','Lịch sử cập nhật')]:
         posts=[x for x in cat.posts if x['kind']==kind]
         if posts:
@@ -118,6 +118,10 @@ def home(latest,cat,cfg):
                 'Đặt câu hỏi về phần kiến thức em chưa hiểu.',
                 '<div class="fine">Gợi ý theo từng bài trong sách giáo khoa</div>'),
     ]
+    if EXERCISES_PAUSED:
+        cards[:2]=[
+            feature('roadmap','book','Xem lộ trình','Đang cập nhật','blue','Khám phá các bài học Vật lí 10 theo từng chương.',''),
+            feature('practice','practice','Vào luyện tập','Đang cập nhật','gold','Ôn lại kiến thức qua các dạng bài tập.','')]
     return out+'<div class="stack">'+''.join(card for key,card in zip(("roadmap","practice","lab","tutor"),cards) if cfg[key])+'</div>'
 
 
@@ -344,7 +348,7 @@ def lab(a,cat,cfg):
             <dl class="stats">{stats}</dl>
             <p class="fine">Cộng độ lệch tuyệt đối trung bình với sai số dụng cụ để ước lượng sai số tuyệt đối.</p>
             <p class="remember">Khi ghi kết quả cuối, làm tròn giá trị trung bình và sai số đến cùng một hàng thập phân.</p>
-            {link('lesson', 'Ôn Bài 3', b=3) if 3 in cat.bank and (cfg['roadmap'] or cfg['practice']) else ''}
+            {link('lesson', 'Ôn Bài 3', b=3) if not EXERCISES_PAUSED and 3 in cat.bank and (cfg['roadmap'] or cfg['practice']) else ''}
         </section>"""
     return heading(NAV['lab'], badge('Bài 3 · Phép đo', 'mint')) + f"""
         <section class="paper block">
@@ -361,6 +365,12 @@ def lab(a,cat,cfg):
 
 def render(db,a,user,cat,cfg):
     page=a.get('p','home')
+    if EXERCISES_PAUSED and page in ('roadmap','practice','lesson','q','result','find'):
+        key={'lesson':'roadmap','q':'practice','result':'practice'}.get(page,page)
+        content=heading(NAV[key])+f"""<section class="paper notes">
+            <h2>Nội dung đang cập nhật</h2>
+            {link('home','Về trang chủ')}</section>"""
+        return document(NAV[key],header(key,user,cfg)+f'<main class="wrap">{content}</main>',key)
     b=int(a.get('b',1))
     if page in ('home','find','practice','roadmap','lesson'):
         rows=db.execute('SELECT b,i,ok FROM log WHERE id IN (SELECT max(id) FROM log GROUP BY b,i)')
@@ -379,7 +389,7 @@ def render(db,a,user,cat,cfg):
         content=lab(a,cat,cfg)
     elif page=='tutor':
         import chat
-        content=chat.view(db,cat,user,cfg,a)
+        content=chat.view(db,cat,user,dict(cfg,practice=0) if EXERCISES_PAUSED else cfg,a)
     else:
         raise Problem('Không tìm thấy trang.',404)
     name=cat.title(b) if page=='lesson' else {'q':'Luyện tập','result':'Lời giải'}.get(page,NAV.get(page))
