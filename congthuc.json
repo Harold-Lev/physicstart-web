@@ -1,0 +1,74 @@
+[
+  [
+    "Chủ đề",
+    "Đại lượng / Định luật",
+    "Công thức trọng tâm",
+    "Đơn vị SI & Lưu ý"
+  ],
+  [
+    "Sai số đo lường",
+    "Sai số tuyệt đối & tỉ đối",
+    "ΔA = ΔA_tb + ΔA_dc ; δA = (ΔA / A_tb) × 100%",
+    "Ghi kết quả: A = A_tb ± ΔA"
+  ],
+  [
+    "Động học cơ bản",
+    "Tốc độ TB, Vận tốc TB, Cộng vận tốc",
+    "v_tb = s / t ; v⃗_tb = d⃗ / t ; v⃗₁₃ = v⃗₁₂ + v⃗₂₃",
+    "m/s (1 m/s = 3,6 km/h)"
+  ],
+  [
+    "Chuyển động thẳng BĐĐ",
+    "Gia tốc, Vận tốc, Độ dịch chuyển, Độc lập t",
+    "a = (v − v₀) / Δt ; v = v₀ + at ; d = v₀t + ½at² ; v² − v₀² = 2ad",
+    "a: m/s² ; Nhanh dần: a·v > 0 ; Chậm dần: a·v < 0"
+  ],
+  [
+    "Rơi tự do & Ném ngang",
+    "Rơi tự do ; Ném ngang (tầm xa, t)",
+    "v = gt ; h = ½gt² ; t = √(2H/g) ; L = v₀·√(2H/g)",
+    "g ≈ 9,8 m/s² hoặc 10 m/s²"
+  ],
+  [
+    "Định luật Newton",
+    "Định luật 2 & 3 ; Trọng lực ; Ma sát trượt",
+    "F⃗ = m·a⃗ ; F⃗_AB = −F⃗_BA ; P = m·g ; F_mst = μₜ·N",
+    "F, P, N: Newton (N) ; μₜ không đơn vị"
+  ],
+  [
+    "Vật rắn & Lực đẩy",
+    "Moment lực ; Lực đẩy Archimedes",
+    "M = F·d ; ∑M_cùng = ∑M_ngược ; F_A = ρ·g·V",
+    "M: N·m ; d: cánh tay đòn (m)"
+  ],
+  [
+    "Công, Công suất, Hiệu suất",
+    "Công ; Công suất ; Hiệu suất",
+    "A = F·s·cosα ; 𝒫 = A / t = F·v ; H = (W_ích / W_tp) × 100%",
+    "A: J ; 𝒫: W ; 1 kWh = 3,6 × 10⁶ J"
+  ],
+  [
+    "Cơ năng",
+    "Động năng ; Thế năng ; Bảo toàn cơ năng",
+    "W_đ = ½mv² ; W_t = mgh ; W = W_đ + W_t = const",
+    "W, W_đ, W_t: Joule (J)"
+  ],
+  [
+    "Động lượng",
+    "Động lượng ; Xung lượng ; Bảo toàn",
+    "p⃗ = m·v⃗ ; Δp⃗ = F⃗·Δt ; m₁v⃗₁ + m₂v⃗₂ = m₁v⃗₁' + m₂v⃗₂'",
+    "p: kg·m/s hoặc N·s (hệ kín)"
+  ],
+  [
+    "Chuyển động tròn đều",
+    "Tốc độ góc, dài ; Gia tốc & Lực hướng tâm",
+    "ω = 2π/T = 2πf ; v = ω·r ; a_ht = v²/r = ω²r ; F_ht = mv²/r",
+    "ω: rad/s ; T: s ; f: Hz"
+  ],
+  [
+    "Vật rắn & Chất lỏng",
+    "Định luật Hooke ; Khối lượng riêng ; Áp suất",
+    "F_đh = k·|Δl| ; ρ = m/V ; p = F_N/S ; Δp = ρ·g·Δh",
+    "k: N/m ; ρ: kg/m³ ; p: Pa (N/m²)"
+  ]
+]
