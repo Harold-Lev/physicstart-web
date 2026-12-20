@@ -43,7 +43,7 @@ def header(page,user,cfg):
     for key, text in NAV.items():
         if not cfg.get(key,1):
             continue
-        if page == 'home' and key not in ('home', 'find'):
+        if page == 'home' and key not in ('home', 'theory', 'find'):
             continue
         current = ' aria-current="page"' if key == active else ''
         menu.append(f'<a href="{url(key)}"{current}>{text}</a>')
@@ -122,7 +122,10 @@ def home(latest,cat,cfg):
         cards[:2]=[
             feature('roadmap','book','Xem lộ trình','Đang cập nhật','blue','Khám phá các bài học Vật lí 10 theo từng chương.',''),
             feature('practice','practice','Vào luyện tập','Đang cập nhật','gold','Ôn lại kiến thức qua các dạng bài tập.','')]
-    return out+'<div class="stack">'+''.join(card for key,card in zip(("roadmap","practice","lab","tutor"),cards) if cfg[key])+'</div>'
+    from theory import BOOK
+    cards.insert(0,feature('theory','bulb','Xem lý thuyết',f'{len(BOOK)} bài','gold',
+        'Đọc lý thuyết, tra công thức và xem ví dụ theo từng bài trong sách giáo khoa.',''))
+    return out+'<div class="stack">'+''.join(card for key,card in zip(("theory","roadmap","practice","lab","tutor"),cards) if cfg[key])+'</div>'
 
 
 def kind_links(b, *, selected='', practice=False):
@@ -348,7 +351,7 @@ def lab(a,cat,cfg):
             <dl class="stats">{stats}</dl>
             <p class="fine">Cộng độ lệch tuyệt đối trung bình với sai số dụng cụ để ước lượng sai số tuyệt đối.</p>
             <p class="remember">Khi ghi kết quả cuối, làm tròn giá trị trung bình và sai số đến cùng một hàng thập phân.</p>
-            {link('lesson', 'Ôn Bài 3', b=3) if not EXERCISES_PAUSED and 3 in cat.bank and (cfg['roadmap'] or cfg['practice']) else ''}
+            {link('theory', 'Ôn lý thuyết Bài 3', b=3) if cfg['theory'] else ''}
         </section>"""
     return heading(NAV['lab'], badge('Bài 3 · Phép đo', 'mint')) + f"""
         <section class="paper block">
@@ -365,6 +368,10 @@ def lab(a,cat,cfg):
 
 def render(db,a,user,cat,cfg):
     page=a.get('p','home')
+    if page=='theory':
+        from theory import view
+        name,content=view(a,cfg)
+        return document(name,header(page,user,cfg)+f'<main class="wrap">{content}</main>',page)
     if EXERCISES_PAUSED and page in ('roadmap','practice','lesson','q','result','find'):
         key={'lesson':'roadmap','q':'practice','result':'practice'}.get(page,page)
         content=heading(NAV[key])+f"""<section class="paper notes">

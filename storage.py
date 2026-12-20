@@ -12,7 +12,7 @@ from pathlib import Path
 
 EXERCISES_PAUSED = True
 TZ = dt.timezone(dt.timedelta(hours=7))
-FEATURES = {'find':'Tìm bài', 'roadmap':'Lộ trình học', 'practice':'Luyện tập',
+FEATURES = {'theory':'Lý thuyết', 'find':'Tìm bài', 'roadmap':'Lộ trình học', 'practice':'Luyện tập',
             'lab':'Phòng thí nghiệm', 'tutor':'Gia sư Newton'}
 SOLVERS = {'measure':'Xử lý dãy số đo và sai số dụng cụ',
            'errors':'Độ lệch, khoảng đo và truyền sai số',

@@ -462,3 +462,41 @@ a.who:hover small{color:var(--blue);text-decoration:underline}
 @media(max-width:365px){
  .wordmark .emblem .magnet,.wordmark .emblem .atom{display:none}
 }
+
+/* Sổ lý thuyết */
+.theory .wrap{max-width:952px}
+.chapter-title{margin:1em 0 .5em}
+.unit{display:flex;align-items:center;gap:22px;padding:16px 25px;margin:14px 0;text-decoration:none;color:inherit}
+.unit:hover{background:#fffdf0;box-shadow:3px 3px var(--ink)}
+.unit>.icon:first-child{width:50px;height:50px}
+.unit>.arrow{margin-left:auto}
+.unit h3{margin-top:6px}
+.reader{margin-top:20px}
+.reader h1{margin:12px 0 22px}
+.contents,.suggest-box,.reading{padding:clamp(18px,3.4vw,38px);margin:20px 0}
+.contents{background:#fff9dd;display:grid;gap:.42em}
+.contents h3{display:flex;align-items:center;gap:10px}
+.reading{font:18px/1.72 system-ui,sans-serif}
+.reading h2,.reading h3{font-family:var(--font);margin:1.05em 0 .52em;scroll-margin-top:15px}
+.reading h2{border-top:2px dashed #c6c4bd;padding-top:.7em}
+.reading h2:first-child{margin-top:0;border:0;padding:0}
+.reading h3{color:var(--blue)}
+.reading strong{font-weight:650;-webkit-text-stroke:0}
+.reading p,.reading li{margin:.8em 0}
+.reading ul{padding-left:1.25em}
+.reading li::marker{color:var(--blue)}
+.reading .equation{font:1.14em/1.6 "Cambria Math","DejaVu Sans",sans-serif;background:#edf6ff;color:#193c60;padding:.7em 1em;border-left:4px solid #23639e;text-align:center}
+.reading table{width:100%;min-width:610px;border-collapse:collapse;font-size:.9em;line-height:1.5}
+.reading td,.reading th{padding:12px;text-align:left;vertical-align:top;border:1px solid #bbb;min-width:128px}
+.reading th{background:#fff3bf}
+.reading tr:nth-child(even){background:var(--paper)}
+.suggest-box,.reader-nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}
+.suggest-box{background:#edf8ed}
+@media(max-width:600px){
+ .unit{gap:10px;padding:16px 13px}
+ .unit>.icon:first-child{width:31px;height:31px}
+ .unit h3{font-size:21px}
+ .reading{font-size:16px}
+ .reader-nav .btn{padding:6px 10px;font-size:17px}
+ .reader-nav{font-size:16px;gap:6px}
+}
