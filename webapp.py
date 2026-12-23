@@ -18,6 +18,7 @@ from drawings import brand, document
 import admin
 import chat
 import catalog
+import richtext, notebook
 import newton
 from lessons import render, hidden
 from access import (reset,limit_attempts,authenticate,hash_token,Download,Problem,quiz_token)
@@ -33,8 +34,8 @@ def cookie(name, token, seconds):
 
 
 
-# The server exposes these two static files, never the surrounding directory.
-ASSETS = {"/site.js":"application/javascript; charset=utf-8","/theme.css": "text/css; charset=utf-8", "/ink.woff": "font/woff"}
+# Only the explicitly named assets are publicly accessible.
+ASSETS = {"/notation.woff":"font/woff","/workspace.js":"application/javascript; charset=utf-8","/site.js":"application/javascript; charset=utf-8","/theme.css": "text/css; charset=utf-8", "/ink.woff": "font/woff"}
 
 
 def form_page(path, csrf, message=""):
@@ -149,7 +150,7 @@ def run(db,env,path,headers):
         if env.get('HTTP_SEC_FETCH_SITE')=='cross-site':
             raise Problem('Yêu cầu khác nguồn.',403)
         size=int(env.get('CONTENT_LENGTH') or 0)
-        if size<1 or size>(2100000 if path=='/admin' else 20000):
+        if size<1 or size>(2100000 if path=="/admin" else 48000 if path=="/notes" else 20000):
             raise Problem('Kích thước biểu mẫu không hợp lệ.',413)
         f=params(env['wsgi.input'].read(size).decode())
         db.execute('BEGIN IMMEDIATE')
@@ -194,7 +195,7 @@ def run(db,env,path,headers):
         headers.extend([cookie('ps_session',token,WEEK),cookie('ps_form','',0)])
         return '/password' if force else '/'
     if not user:
-        if path in ('/admin','/chat'):
+        if path in ('/admin','/chat','/figure','/notes'):
             raise Problem('Đăng nhập để tiếp tục.',403)
         return '/login'
     if path=='/admin' and user['role']!='admin':
@@ -224,9 +225,17 @@ def run(db,env,path,headers):
         headers.append(cookie('ps_session','',0))
         return '/login'
     if user['force_change']:
-        if path=='/chat':raise Problem('Cần đổi mật khẩu tạm.',403)
+        if path in ('/chat','/notes','/figure'):raise Problem('Cần đổi mật khẩu tạm.',403)
         return '/password'
+    if path=='/figure':
+        return richtext.image(db,user,cfg,query.get('id',''))
+    if path=='/notes':
+        guard(cfg,'theory')
+        attach(db,user['id'])
+        return notebook.change(db,f)
     if path=='/admin':
+        if posting and f.get('op')=='illustration':
+            return richtext.upload(db,user,f)
         if posting and f.get('op')=='backup' and not limit_attempts(db,'backup:'+str(user['id']),8):
             db.commit()
             raise Problem('Giới hạn tám yêu cầu sao lưu trong 5 phút.',429)
@@ -286,7 +295,7 @@ def application(environ,start_response):
         start_response(f'{status} {HTTPStatus(status).phrase}',headers+[('Content-Type',mime),('Content-Length',str(length))])
         return body
     def fail(code,text):
-        return send(code,dict(error=text) if path=='/chat' else error_page(text))
+        return send(code,dict(error=text) if path in ('/chat','/notes') else error_page(text))
     if path in ASSETS and method in ('GET','HEAD'):
         try:
             content=Path(__file__).with_name(path[1:]).read_bytes()
@@ -294,9 +303,9 @@ def application(environ,start_response):
             return fail(404,'Thiếu tệp giao diện.')
         headers[0]=('Cache-Control','public, max-age=86400')
         return send(200,content,ASSETS[path])
-    if path not in ('/','/admin','/password','/register','/login','/logout','/chat'):
+    if path not in ('/','/admin','/password','/register','/login','/logout','/chat','/notes','/figure'):
         return fail(404,'Không tìm thấy trang.')
-    if method not in ('GET','POST') or method!='POST' and path in ('/logout','/chat'):
+    if method not in ('GET','POST') or method!='POST' and path in ('/logout','/chat','/notes') or method=='POST' and path=='/figure':
         return fail(405,'Phương thức không phù hợp.')
     try:
         with closing(accounts()) as db,db:

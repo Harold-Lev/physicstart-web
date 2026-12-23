@@ -112,11 +112,12 @@ def brand():
 
 
 def document(title, body, page=""):
+    workspace='<script defer src="/workspace.js?v=46"></script>' if page in ('theory','admin') else ''
     return f"""<!doctype html>
 <html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#fbfaf6">
 <title>{escape(title)} · PhysicStart</title>
 <link rel="preload" href="/ink.woff?v=4" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="/theme.css?v=44">
-<script defer src="/site.js?v=4"></script></head><body class="{page}">{body}</body></html>"""
+<link rel="stylesheet" href="/theme.css?v=46">
+<script defer src="/site.js?v=46"></script>{workspace}</head><body class="{page}">{body}</body></html>"""

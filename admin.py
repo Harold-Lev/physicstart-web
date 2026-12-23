@@ -8,6 +8,8 @@ from pathlib import Path
 from html import escape as h
 from urllib.parse import urlencode
 import csvbank
+import richtext as rt
+import texts
 import manage
 from access import Download,Problem,reset,authenticate
 from catalog import (KINDS,FAMILIES,FIELDS,STATES,save,parse,raw_fields,invalidate,
@@ -17,7 +19,7 @@ from storage import (settings,put,get,student_path,FEATURES,SOLVERS,LIMITS,
                      TZ,today,audit,trim)
 from variants import norm,issue,parameters
 
-TABS={'overview':'Tổng quan','lesson':'Bài học','question':'Câu hỏi','csv':'Nhập và xuất CSV',
+TABS={'overview':'Tổng quan','theory':'Lý thuyết','lesson':'Bài học luyện tập','question':'Câu hỏi','csv':'Nhập và xuất CSV',
       'users':'Tài khoản','knowledge':'Gia sư Newton','unknown':'Câu cần bổ sung',
       'formulas':'Công thức','post':'Bảng tin','settings':'Cấu hình','audit':'Nhật ký','backup':'Sao lưu'}
 PAGE=15
@@ -57,7 +59,7 @@ def paginate(a,count):
     total=max(1,(count+PAGE-1)//PAGE)
     page=min(total,max(1,int(a.get('page',1))))
     start=(page-1)*PAGE
-    params={k:v for k,v in a.items() if k in ('s','b','kind','state')}
+    params={k:v for k,v in a.items() if k in ('s','b','kind','state','grade')}
     prev=link(a['tab'],'← Trước',page=page-1,**params) if page>1 else ''
     after=link(a['tab'],'Sau →',page=page+1,**params) if page<total else ''
     return start,f'<div class="pager">{prev} Trang {page}/{total} · {count} mục {after}</div>'
@@ -213,12 +215,16 @@ def edit_form(db,user,a,row=None,fields=None):
             fields.setdefault('aliases',hit[0])
             out+=hidden(unknown_id=uid)
     if family=='question':
+        out+='<p class="fine">Có thể chèn ảnh trong đề, đáp án, phương án sai, lời giải và gợi ý. Mỗi phương án cần có chữ hoặc số riêng để chấm bài.</p>'
         out+='<p class="fine">Mỗi đáp án hoặc phương án cách nhau bằng ~. Đúng sai dùng Đúng hoặc Sai. Với trắc nghiệm, nhập đáp án đúng riêng. Nếu dùng phản hồi, đặt theo thứ tự phương án sai.</p>'
         out+=f'<details><summary>Biến ngẫu nhiên cho phép</summary><p>Ví dụ khi a = 12 và khoảng cách = 3</p><p>{h(", ".join("{"+k+"} = "+str(v) for k,v in parameters(12,3).items()))}</p></details>'
     if family=='knowledge':
         out+='<p class="fine">Ngăn từ đồng nghĩa bằng |, mỗi mẫu trả lời một dòng. Công thức là văn bản để giải thích. Chỉ các phép tính đã lập trình mới tự thay số.</p>'
     for k,(label,size) in FIELDS[family].items():
         val=str(fields.get(k,''))
+        if k in rt.RICH.get(family,()):
+            out+=rt.editor(k,label,val,fields.get('rich',{}).get(k,''))
+            continue
         if k=='kind':
             ctrl=f'<select name="{k}">'+options(KINDS if family=='question' else NOTICES,val)+'</select>'
         elif size>190:
@@ -235,11 +241,12 @@ def edit_form(db,user,a,row=None,fields=None):
 def preview(family,doc):
     if family=='question':
         q=issue(0,0,412,doc)
-        out='<h3>'+h(q['stem'])+'</h3>'+''.join('<p>○ '+h(x)+'</p>' for x in q['options'])
-        out+='<p>Đáp án · '+h(' / '.join(q['answers']))+'</p>'
-        out+=''.join('<p>'+h(q[k])+'</p>' for k in ('hint','working','why','note'))
+        out='<div class="rich-view q-stem">'+rt.formatted(q,'stem')+'</div>'
+        out+=''.join('<div class="rich-view">○ '+rt.option(q,x)+'</div>' for x in q['options'])
+        out+='<h3>Đáp án</h3><div class="rich-view">'+' / '.join(rt.option(q,x) for x in q['answers'])+'</div>'
+        out+=''.join('<div class="rich-view">'+rt.formatted(q,k)+'</div>' for k in ('hint','working','why','note') if q.get(k))
     else:
-        out=''.join(f'<h3>{label}</h3><p class="multiline">{h(doc[k])}</p>'
+        out=''.join(f'<h3>{label}</h3><div class="multiline rich-view">{rt.formatted(doc,k)}</div>'
                     for k,(label,_) in FIELDS[family].items() if doc[k])
     return panel('Xem trước · Chưa lưu',out)
 
@@ -247,7 +254,7 @@ def csv_form(user):
     examples=' · '.join(f'<a href="/admin?tab=csv&amp;sample={k}">{name}</a>' for k,name in KINDS.items())
     return panel('Nhập câu hỏi mới',f"""<p>Tải mẫu CSV · {examples}</p>
         <p>Chọn tệp UTF-8 có dấu phẩy phân cột hoặc dán nội dung. Tối đa 250 câu và 600 KB mỗi lần.
-        Cột ma để trống. Xuất dữ liệu theo bộ lọc tại {link('question','Câu hỏi')}.</p>
+        CSV lưu văn bản thuần. Dùng trình soạn câu hỏi để chèn ảnh và định dạng sau khi nhập. Cột ma để trống. Xuất dữ liệu theo bộ lọc tại {link('question','Câu hỏi')}.</p>
         {form(user,'csv')}<label>Chọn tệp<input type="file" accept=".csv,text/csv" id="csvfile"></label>
         <label>Nội dung CSV<textarea name="raw" required rows="7"></textarea></label>
         {button('review','Kiểm tra và xem trước')}</form>""")
@@ -328,21 +335,31 @@ def change(db,user,fields):
     op,tab=f['op'],f['tab']
     obj=TABS[tab]
     actor=user['name']
+    if tab=='theory':
+        return texts.change(db,user,f)
     if tab in FAMILIES:
         row=editrow(db,tab,int(f.get('key',0)))
         if row and int(f['modified'])!=row['modified']:
             raise Problem('Nội dung đã thay đổi ở phiên khác. Mở lại mục để kiểm tra.',409)
         if op in ('draft','publish','preview'):
-            doc=parse(tab,f,op!='draft')
+            fields,rich,images=rt.prepare(db,tab,f)
+            doc=parse(tab,fields,op!='draft')
+            if rich:
+                doc['rich']=rich
             if op=='preview':
-                return display(db,user,f,preview(tab,doc)+edit_form(db,user,f,row,f))
+                return display(db,user,f,preview(tab,doc)+edit_form(db,user,f,row,dict(fields,rich=rich)))
             key=save(db,tab,int(f.get('b',0)),doc,op,row)
+            if tab in rt.RICH:
+                rev=(row['rev']+1 if row else 1) if tab=='question' else 0
+                rt.bind(db,'item:'+str(key),'practice',op,images,rev)
             if tab=='knowledge' and op=='publish' and f.get('unknown_id'):
                 db.execute('DELETE FROM unknowns WHERE id=?',(int(f['unknown_id']),))
         elif op in ('hide','delete','restore') and row:
             key=row['id']
             state='deleted' if op=='delete' else ('hidden' if row['live'] else 'draft')
             db.execute('UPDATE items SET state=?,modified=modified+1 WHERE id=?',(state,key))
+            if tab in rt.RICH:
+                rt.bind(db,'item:'+str(key),'practice',op)
             invalidate(db)
         else:
             raise ValueError()
@@ -406,6 +423,8 @@ def handle(db,user,a,fields):
         return change(db,user,a)
     if tab=='overview':
         body=report(db)
+    elif tab=='theory':
+        body=texts.edit(db,user,a) if 'edit' in a else texts.inventory(db,user,a)
     elif tab in FAMILIES:
         if 'edit' in a:
             body=edit_form(db,user,a,editrow(db,tab,int(a['edit'])))
@@ -434,7 +453,7 @@ def handle(db,user,a,fields):
         body=csv_form(user)
     elif tab=='backup':
         body=panel('Sao lưu riêng tư',f"""<p>Dữ liệu SQLite hiện dùng {manage.usage()/1048576:.2f} MiB.
-         Gói ZIP chứa tài khoản, tiến độ và lịch sử trao đổi. Giữ kín và lưu ngoài thư mục công khai.
+         Gói ZIP chứa tài khoản, tiến độ, lịch sử trao đổi, bài soạn, ảnh và ghi chú riêng. Giữ kín và lưu ngoài thư mục công khai.
          Với dữ liệu lớn, dùng lệnh sao lưu trong Bash khi web tạm ngừng ghi.</p>
          {form(user,tab)}<label>Nhập lại mật khẩu quản trị
          <input type="password" autocomplete="current-password" name="password" required></label>

@@ -196,6 +196,8 @@ def accounts():
         if version<4:
             migrate(db)
         archive_exercises(db)
+        from richtext import ensure_schema
+        ensure_schema(db)
         return db
     except Exception:
         db.close()

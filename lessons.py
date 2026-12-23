@@ -1,5 +1,6 @@
 """PhysicStart Web • Views and study tools rendered on the server."""
 import math
+import richtext as rt
 import re
 import secrets
 from html import escape as h
@@ -122,9 +123,8 @@ def home(latest,cat,cfg):
         cards[:2]=[
             feature('roadmap','book','Xem lộ trình','Đang cập nhật','blue','Khám phá các bài học Vật lí 10 theo từng chương.',''),
             feature('practice','practice','Vào luyện tập','Đang cập nhật','gold','Ôn lại kiến thức qua các dạng bài tập.','')]
-    from theory import BOOK
     cards.insert(0,feature('theory','bulb','Xem lý thuyết','Lớp 10–12','gold',
-        f'{len(BOOK)} bài lớp 10 và bảng công thức. Lớp 11 và 12 đang cập nhật.',''))
+        'Theo từng chương, kèm công thức, sơ đồ tư duy và ghi chú riêng.',''))
     return out+'<div class="stack">'+''.join(card for key,card in zip(("theory","roadmap","practice","lab","tutor"),cards) if cfg[key])+'</div>'
 
 
@@ -204,7 +204,7 @@ def lesson(b, latest,cat,cfg):
     done = sum(n == b for n, _ in latest)
     correct = sum(ok for (n, _), ok in latest.items() if n == b)
     data=cat.lessons[b]
-    notes=''.join(f'<h3>{k}</h3><p class="multiline">{h(data[field])}</p>' for field,k in
+    notes=''.join(f'<h3>{k}</h3><div class="multiline rich-view">{rt.formatted(data,field)}</div>' for field,k in
                 [('theory','Lý thuyết'),('focus','Trọng tâm'),('formula','Công thức'),('example','Ví dụ')] if data[field])
     notes+=''.join(f'<h3>{h(k)}</h3><p>{h(note)}</p>' for k,note in summary(cat,b).items() if note)
     pages=badge('SGK · Trang '+data['pages'],'blue') if data['pages'] else ''
@@ -249,7 +249,7 @@ def question_frame(cat,b,i,q,body):
                 <div class="titleline">{badge(question_code(b,i), 'blue')}{badge(KINDS[kind], 'gold')}</div>
                 <span>Câu {list(cat.bank[b]).index(i)+1}/{len(cat.bank[b])}</span>
             </div>
-            <h1>{h(q['stem'])}</h1>
+            <div class="rich-view q-stem">{rt.formatted(q,'stem')}</div>
             {body}
         </section>
         <a class="sub-link" href="{url('lesson', b=b)}#{kind}">Về danh sách câu</a>
@@ -275,7 +275,7 @@ def question(db,b,i,user,cat,cfg):
         options = ''.join(f"""
             <label class="option">
                 <input type="radio" required name="answer" value="{j}">
-                <span>{h(opt)}</span>
+                <span class="rich-view">{rt.option(q,opt)}</span>
             </label>""" for j, opt in enumerate(q['options']))
         controls = f'<div class="options {q["kind"]}">{options}</div>'
     else:
@@ -286,7 +286,7 @@ def question(db,b,i,user,cat,cfg):
             <small>Với câu tính, nhập số theo đơn vị trong đề.</small>
             <details class="hint">
                 <summary>{icon('bulb')} Gợi ý</summary>
-                <p>{h(q['hint'] or 'Đọc lại dữ kiện và xác định đại lượng cần tìm.')}</p>
+                <div class="rich-view">{rt.formatted(q,'hint',q['hint'] or 'Đọc lại dữ kiện và xác định đại lượng cần tìm.')}</div>
             </details>"""
     return question_frame(cat,b, i, q, f"""
         <form method="post" action="/">{fields}{controls}
@@ -325,7 +325,7 @@ def result(db,record_id,user,cat,cfg):
             <h2>{icon('check' if ok else 'wrong')}{'Chính xác!' if ok else 'Cùng xem lại'}</h2>
             <p>Em trả lời <b>{h(reply)}</b></p>{correction}
         </div>
-        <div class="explain"><h3>Đáp án · {h(q['answers'][0])}</h3><p>{h(q['why'])}</p></div>
+        <div class="explain"><h3>Đáp án</h3><div class="rich-view">{rt.option(q,q['answers'][0])}</div><div class="rich-view">{rt.formatted(q,'why')}</div></div>
         {remember}<div class="buttons">{next_button}{link('q','Làm lại',b=b,i=i)}</div>{ask_button(cfg,user['csrf'],record=record_id)}""")
 
 
@@ -370,7 +370,7 @@ def render(db,a,user,cat,cfg):
     page=a.get('p','home')
     if page=='theory':
         from theory import view
-        name,content=view(a,cfg)
+        name,content=view(a,cfg,db,user)
         return document(name,header(page,user,cfg)+f'<main class="wrap">{content}</main>',page)
     if EXERCISES_PAUSED and page in ('roadmap','practice','lesson','q','result','find'):
         key={'lesson':'roadmap','q':'practice','result':'practice'}.get(page,page)

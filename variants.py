@@ -46,6 +46,15 @@ def issue(b, i, seed, template=None):
     item['hint']=fmt(q.get('hint',''))
     item['note']=q.get('note','')
     item['working']=fmt(q.get('working',''))
+    if q.get('rich'):
+        item['rich']={}
+        item['styled_options']={}
+        for field,markup in q['rich'].items():
+            if field in ('answer','distract'):
+                for label,html in zip(q['answers' if field=='answer' else field],markup):
+                    item['styled_options'][fmt(label)]=fmt(html)
+            else:
+                item['rich'][field]=fmt(markup)
     return item
 
 def unit_for(stem):
