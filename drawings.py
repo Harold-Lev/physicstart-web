@@ -126,22 +126,24 @@ def avatar(user):
 
 def account_link(user, current=False):
     status = ' aria-current="page"' if current else ''
-    return (f'<a class="account-link" href="/settings"{status} title="Cài đặt">'
+    return (f'<a class="account-link" href="/?p=profile" title="Hồ sơ cá nhân">'
             f'<span class="mini-avatar">{avatar(user)}</span>'
             f'<span class="account-text"><b>{escape(user["name"])}</b>'
-            f'<span>{icon("gear")}Cài đặt</span></span></a>')
+            f'</span></a><a class="settings5" href="/settings"{status}>{icon("gear")}Cài đặt</a>')
 
 
 def document(title, body, page="", theme="light"):
+    from hub import ui_links
     theme = 'dark' if theme == 'dark' else 'light'
     color = '#131c2b' if theme == 'dark' else '#fbfaf6'
-    settings_js = '<script defer src="/settings.js?v=47"></script>' if page == 'settings' else ''
-    workspace='<script defer src="/workspace.js?v=46"></script>' if page in ('theory','admin') else ''
+    settings_js = '<script defer src="/settings.js?v=50"></script>' if page == 'settings' else ''
+    workspace='<script defer src="/workspace.js?v=50"></script>' if page in ('theory','admin') else ''
     return f"""<!doctype html>
 <html lang="vi" data-theme="{theme}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="{color}">
 <title>{escape(title)} · PhysicStart</title>
+<link rel="manifest" href="/app.webmanifest"><link rel="apple-touch-icon" href="/bulb192.png"><script defer src="/offline.js?v=50"></script>
 <link rel="preload" href="/ink.woff?v=4" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="/theme.css?v=47">
-<script defer src="/site.js?v=46"></script>{workspace}{settings_js}</head><body class="{page}">{body}</body></html>"""
+<link rel="stylesheet" href="/theme.css?v=50">
+<link rel="stylesheet" href="/five.css?v=50"><script defer src="/five.js?v=50"></script><script defer src="/site.js?v=50"></script>{workspace}{settings_js}<script defer src="/reading.js?v=50"></script></head><body class="{page}">{body}<footer id="foot5">PhysicStart v5.0 · {ui_links()}</footer></body></html>"""

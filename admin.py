@@ -22,6 +22,7 @@ from variants import norm,issue,parameters
 TABS={'overview':'Tổng quan','theory':'Lý thuyết','lesson':'Bài học luyện tập','question':'Câu hỏi','csv':'Nhập và xuất CSV',
       'users':'Tài khoản','knowledge':'Gia sư Newton','unknown':'Câu cần bổ sung',
       'formulas':'Công thức','post':'Bảng tin','settings':'Cấu hình','audit':'Nhật ký','backup':'Sao lưu'}
+TABS.update(analytics='Thống kê',support='Góp ý và báo lỗi',mail='Dịch vụ email',helpdesk='Giới thiệu và FAQ')
 PAGE=15
 TEXT={'draft':'Lưu nháp','publish':'Xuất bản','hide':'Ẩn','restore':'Khôi phục',
       'delete':'Xóa mềm','lock':'Khóa','unlock':'Mở khóa','reset':'Đặt lại mật khẩu',
@@ -374,6 +375,8 @@ def change(db,user,fields):
             if target['role']!='student':
                 raise Problem('Chỉ đặt lại mật khẩu học sinh ở đây.',403)
             reset(db,uid,f['password'])
+            import mailer,recovery
+            mailer.send(db,recovery.address(db,uid),'changed')
         else:
             try:
                 db.execute('UPDATE users SET locked=? WHERE id=?',(int(op=='lock'),uid))
@@ -407,7 +410,12 @@ def handle(db,user,a,fields):
     tab=a.setdefault('tab','overview')
     if tab not in TABS:
         raise Problem('Không có mục này.',404)
+    import dashboard,support,editions
     if fields is not None:
+        if tab in ('support','helpdesk'):return support.handle(db,user,a)
+        if tab=='theory' or tab in FAMILIES:
+            if a['op']=='autosave':return editions.autosave(db,user,a)
+            if a['op'] in ('publish','draft','hide','delete'):editions.before(db,user,a)
         if tab=='backup' and a.get('op')=='backup':
             authenticate(db,'/login',dict(name=user['name'],password=a['password']))
             audit(db,user['name'],'Yêu cầu sao lưu')
@@ -421,13 +429,19 @@ def handle(db,user,a,fields):
                 file.close()
                 raise
         return change(db,user,a)
-    if tab=='overview':
+    if tab=='analytics':
+        body=dashboard.report(db,a)
+        if isinstance(body,Download):return body
+    elif tab=='mail':body=dashboard.mail(db)
+    elif tab=='support':body=support.feedback(db,user,a,True)
+    elif tab=='helpdesk':body=support.editor(db,user)
+    elif tab=='overview':
         body=report(db)
     elif tab=='theory':
-        body=texts.edit(db,user,a) if 'edit' in a else texts.inventory(db,user,a)
+        body=editions.editor(db,user,a) if 'edit' in a else texts.inventory(db,user,a)
     elif tab in FAMILIES:
         if 'edit' in a:
-            body=edit_form(db,user,a,editrow(db,tab,int(a['edit'])))
+            body=editions.editor(db,user,a)
         elif tab=='question' and a.get('export'):
             data=csvbank.export(subset(db,a))
             audit(db,user['name'],'Xuất CSV','Câu hỏi')

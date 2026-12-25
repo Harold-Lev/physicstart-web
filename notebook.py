@@ -40,7 +40,7 @@ def locate(row,text,revision):
 def load(db,grade,n,text):
     ensure(db)
     revision=digest(text)
-    rows=db.execute('SELECT * FROM pupil.margin WHERE grade=? AND num=? ORDER BY id DESC',(grade,n))
+    rows=db.execute('SELECT * FROM pupil.margin WHERE removed=0 AND kind=\'note\' AND grade=? AND num=? ORDER BY id DESC',(grade,n))
     return dict(revision=revision,items=[dict(id=r['id'],version=r['version'],start=locate(r,text,revision),
         quote=r['quote'],color=r['color'],note=r['note']) for r in rows])
 
@@ -55,13 +55,13 @@ def change(db,f):
     op=f.get('op')
     key=int(f.get('id') or 0)
     if key:
-        row=db.execute('SELECT * FROM pupil.margin WHERE grade=? AND num=? AND id=?',(grade,n,key)).fetchone()
+        row=db.execute('SELECT * FROM pupil.margin WHERE removed=0 AND kind=\'note\' AND grade=? AND num=? AND id=?',(grade,n,key)).fetchone()
         if not row:
             raise Problem('Không có ghi chú này.',404)
         if int(f['version'])!=row['version']:
             raise Problem('Ghi chú đã đổi trên một thiết bị khác. Hãy tải lại trang.',409)
     if op=='delete' and key:
-        db.execute('DELETE FROM pupil.margin WHERE id=?',(key,))
+        db.execute('UPDATE pupil.margin SET removed=1,version=version+1 WHERE id=?',(key,))
     elif op=='save':
         color,note=f.get('color',''),f.get('note','').strip()
         if ((color and color not in PALETTE) or len(note)>1500 or '\0' in note or not (color or note)):
@@ -74,11 +74,11 @@ def change(db,f):
             quote=f['quote']
             if not (0<=start<len(text) and 0<len(quote)<=1200 and quote.strip() and text.startswith(quote,start)):
                 raise Problem('Chọn lại một đoạn trong bài, tối đa 1.200 ký tự.')
-            if db.execute('SELECT count(*) FROM pupil.margin WHERE grade=? AND num=?',(grade,n)).fetchone()[0]>=150:
+            if db.execute('SELECT count(*) FROM pupil.margin WHERE removed=0 AND kind=\'note\' AND grade=? AND num=?',(grade,n)).fetchone()[0]>=150:
                 raise Problem('Đã đạt 150 ghi chú trong bài. Hãy gộp hoặc xóa bớt.')
             end=start+len(quote)
-            db.execute('INSERT INTO pupil.margin VALUES(NULL,?,?,?,?,?,?,?,?,?,1,?)',
-                       (grade,n,start,quote,text[max(0,start-32):start],text[end:end+32],rev,color,note,now))
+            db.execute('INSERT INTO pupil.margin(grade,num,start,quote,lead,tail,revision,color,note,version,stamp,created) VALUES(?,?,?,?,?,?,?,?,?,1,?,?)',
+                       (grade,n,start,quote,text[max(0,start-32):start],text[end:end+32],rev,color,note,now,now))
     else:
         raise Problem('Thao tác không hợp lệ.')
     return load(db,grade,n,text)

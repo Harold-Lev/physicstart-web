@@ -16,6 +16,7 @@
   };
   const swatches=[['yellow','#ffe476','Vàng'],['green','#a9edbb','Xanh lá'],
     ['blue','#a6ddff','Xanh dương'],['pink','#ffbbce','Hồng'],['violet','#d6c0ff','Tím']];
+  for(const row of swatches)if(window.PS?.pref[row[0]])row[2]+=' · '+PS.pref[row[0]];
   const inks=[['black','#212632','Đen'],['red','#b42b32','Đỏ'],['green','#137252','Xanh lá'],
     ['blue','#155dad','Xanh dương'],['purple','#753399','Tím'],['brown','#a25200','Cam đất']];
   function swatch(label,color,run){
@@ -450,6 +451,13 @@
         if(selection)save({...selection,color:name});
       }));
     }
+    floats.append(btn('Sao chép','Sao chép',async()=>{
+      try{await navigator.clipboard.writeText(selection.quote);PS.toast('Đã sao chép.');clear()}catch{PS.toast('Dùng chức năng sao chép của trình duyệt.')}
+    }),btn('Lưu trích đoạn','Lưu vào sổ tay',async()=>{
+      if(selection){const r=await PS.post('star',{source:'clip/'+data.grade+'/'+data.num+'/'+selection.start,quote:selection.quote,keep:1});
+      if(r){PS.toast('Đã lưu vào sổ tay.');clear()}}
+    }));
+    if(document.getElementById('mini5'))floats.append(btn('Hỏi Newton','Hỏi Newton',()=>{if(selection){PS.ask(selection.quote);clear()}}));
     floats.append(btn('Thêm ghi chú riêng','+ Ghi chú',()=>{
       if(selection)editNote(selection);
     },'add-note'),btn('Bỏ chọn','×',clear,'drop-selection'));
@@ -490,7 +498,36 @@
     window.addEventListener('resize',schedule);
     window.addEventListener('scroll',()=>{if(!floats.hidden)schedule();},{passive:true});
     render();
+    const target=location.hash.match(/^#note-(\d+)$/);
+    if(target){
+      const item=state.items.find(i=>i.id===Number(target[1]));
+      if(item&&item.start>=0)document.fonts.ready.then(()=>locate(item));
+      else status.textContent='Không định vị được đoạn đã lưu sau khi bài thay đổi.';
+    }
   }
   const meta=document.getElementById('margins');
   if(meta)notebook(meta);
+})();
+
+(()=>{
+ const form=document.querySelector('.admin-main button[value="preview"]')?.form;
+ if(!form)return;
+ const feedback=document.createElement('small');
+ feedback.setAttribute('role','status');form.prepend(feedback);
+ let timer,pending=false,done=false,version=0;
+ const schedule=()=>{
+   form.dataset.dirty='1';feedback.textContent='Đang soạn…';version++;
+   clearTimeout(timer);timer=setTimeout(save,3000);
+ };
+ const save=async()=>{
+   if(pending||done)return;
+   pending=true;const n=version;
+   let result=await PS.post('autosave',Object.fromEntries(new FormData(form)),false,'/admin');
+   feedback.textContent=result?'Đã tự lưu bản nháp · '+new Date().toLocaleTimeString('vi-VN'):'Chưa tự lưu. Hãy lưu nháp trước khi rời trang.';
+   pending=false;if(n!==version&&!done){clearTimeout(timer);timer=setTimeout(save,3000)}
+ };
+ form.addEventListener('input',schedule);
+ form.addEventListener('change',schedule);
+ for(const box of form.querySelectorAll('.edit-paper'))new MutationObserver(schedule).observe(box,{subtree:true,childList:true,attributes:true,characterData:true});
+ form.addEventListener('submit',e=>{if(!e.defaultPrevented){done=true;clearTimeout(timer);form.dataset.dirty=''}});
 })();

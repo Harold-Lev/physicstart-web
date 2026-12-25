@@ -14,6 +14,9 @@ AVATAR_EDGE = 160
 
 
 def set_theme(db, uid, theme):
+    from hub import option
+    option(db,uid,auto=int(theme=='auto'))
+    if theme=='auto':return
     if theme not in ('light', 'dark'):
         raise Problem('Hãy chọn giao diện sáng hoặc tối.')
     db.execute("""INSERT INTO preferences(uid,theme) VALUES(?,?)
@@ -100,14 +103,17 @@ def erase_account(db, user, fields):
             db.execute("""UPDATE scores SET n=max(0,n-?),correct=max(0,correct-?)
                           WHERE b=? AND i=?""", (total, correct, b, i))
             db.execute('DELETE FROM scores WHERE b=? AND i=? AND n=0', (b, i))
-        for table in ('log', 'chat', 'conversation', 'margin'):
+        for table in ('log', 'chat', 'conversation', 'margin','track','queries','visits','threads','folders'):
             if db.execute("SELECT 1 FROM pupil.sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
                 db.execute('DELETE FROM pupil.'+table)
+    db.execute("DELETE FROM figlinks WHERE owner LIKE ?",(f'autosave:{uid}:%',))
+    for table in ('people','study','codes','tickets','drafts'):
+        db.execute('DELETE FROM '+table+' WHERE uid=?',(uid,))
     db.execute('DELETE FROM daily WHERE uid=?', (uid,))
     db.execute('DELETE FROM chat_rate WHERE uid=?', (uid,))
     db.execute('DELETE FROM sessions WHERE user_id=?', (uid,))
     db.execute('DELETE FROM preferences WHERE uid=?', (uid,))
-    keys = ['name:'+name] + [prefix+str(uid) for prefix in ('pw:', 'avatar:', 'backup:', 'image:')]
+    keys = ['name:'+name,'feedback:'+str(uid),'mail:uid:'+str(uid)] + [prefix+str(uid) for prefix in ('pw:', 'avatar:', 'backup:', 'image:')]
     db.executemany('DELETE FROM limits WHERE bucket=?', [(hash_token(key),) for key in keys])
     db.execute("UPDATE audit SET actor='Tài khoản đã xóa' WHERE actor=?", (name,))
     db.execute("UPDATE audit SET object='Tài khoản đã xóa' WHERE object=?", (name,))

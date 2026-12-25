@@ -12,12 +12,12 @@ from pathlib import Path
 
 EXERCISES_PAUSED = True
 TZ = dt.timezone(dt.timedelta(hours=7))
-FEATURES = {'theory':'Lý thuyết', 'find':'Tìm bài', 'roadmap':'Lộ trình học', 'practice':'Luyện tập',
+FEATURES = {'theory':'Lý thuyết', 'find':'Tìm kiếm', 'roadmap':'Lộ trình học', 'practice':'Luyện tập',
             'lab':'Phòng thí nghiệm', 'tutor':'Gia sư Newton'}
 SOLVERS = {'measure':'Xử lý dãy số đo và sai số dụng cụ',
            'errors':'Độ lệch, khoảng đo và truyền sai số',
            'motion':'Tốc độ, quãng đường và thời gian'}
-LIMITS = {'rpm':('Tin mỗi phút',10,1,60), 'history':('Tin lưu mỗi tài khoản (số chẵn)',100,2,400),
+LIMITS = {'rpm':('Tin mỗi phút',10,1,60), 'history':('Số tin mỗi lượt (số chẵn, hiển thị tối đa 80)',100,2,400),
           'length':('Ký tự mỗi tin',600,60,2000), 'audit':('Số dòng nhật ký',500,20,5000),
           'unknown':('Số câu cần bổ sung',100,10,1000), 'warning':('Cảnh báo dung lượng (%)',80,1,100)}
 DEFAULTS = dict({k:1 for k in [*FEATURES,*SOLVERS]}, maintenance=0, **{k:v[1] for k,v in LIMITS.items()})
@@ -107,6 +107,8 @@ def attach(db,uid):
         db.execute('DETACH DATABASE pupil')
         progress(uid).close()
         db.execute('ATTACH DATABASE ? AS pupil',(str(student_path(uid)),))
+    import upgrade
+    upgrade.pupil(db)
 
 def get(db,key,default=None):
     row=db.execute("SELECT v FROM config WHERE k=?",(key,)).fetchone()
@@ -203,6 +205,8 @@ def accounts():
             db.execute("""CREATE TABLE IF NOT EXISTS preferences(
                 uid INTEGER PRIMARY KEY, theme TEXT NOT NULL DEFAULT 'light'
                 CHECK(theme IN ('light','dark')), avatar BLOB)""")
+        import upgrade
+        upgrade.system(db)
         return db
     except Exception:
         db.close()

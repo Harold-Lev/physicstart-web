@@ -17,6 +17,7 @@ if(form){
   const box=form.elements.namedItem('ask'), log=document.getElementById('messages');
   const recent=document.getElementById('recent'), statusLine=document.getElementById('status');
   const scroll=()=>{log.scrollTop=log.scrollHeight;};
+  if(location.hash.startsWith('#msg-'))document.fonts.ready.then(()=>requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView({block:'center'})));
   const sendButton=form.querySelector('button[type=submit]');
   let busy=false;
   scroll();

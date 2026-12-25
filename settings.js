@@ -28,15 +28,14 @@
   const buttons = Array.from(document.querySelectorAll('.theme-choice'));
   const themeNote = byId('theme-status');
   function applyTheme(mode) {
-    root.dataset.theme = mode;
-    document.querySelector('meta[name="theme-color"]').content = mode === 'dark' ? '#131c2b' : '#fbfaf6';
+    window.setMode5(mode);
     buttons.forEach(b => b.setAttribute('aria-pressed', String(b.value === mode)));
   }
   let changing = false;
   for (const button of buttons) {
     button.addEventListener('click', async event => {
       event.preventDefault();
-      const previous = root.dataset.theme;
+      const previous = buttons.find(b=>b.getAttribute('aria-pressed')==='true')?.value;
       if (changing || previous === button.value) return;
       changing = true;
       applyTheme(button.value);
@@ -44,7 +43,7 @@
       try {
         const result = await save('/settings', {op:'theme', theme:button.value});
         if (result.theme !== button.value) throw Error('Chưa lưu được giao diện.');
-        report(themeNote, 'Đã lưu giao diện ' + (button.value === 'dark' ? 'tối.' : 'sáng.'));
+        report(themeNote, 'Đã lưu giao diện ' + (button.value === 'auto' ? 'theo thiết bị.' : button.value === 'dark' ? 'tối.' : 'sáng.'));
       } catch (err) {
         applyTheme(previous);
         report(themeNote, err.message, true);

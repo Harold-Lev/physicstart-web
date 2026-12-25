@@ -1,5 +1,6 @@
 """Per-account dialogue, memory, quota enforcement and message fragments."""
-import json
+import json,secrets,re
+from hub import count,when,one,pager
 import time
 from html import escape as h
 
@@ -22,11 +23,17 @@ def throttle(db,uid,cfg):
         raise Problem(f"Em đã gửi {cfg['rpm']} tin trong một phút. Đợi một lát rồi gửi lại nhé.",429)
     db.execute('INSERT INTO chat_rate VALUES(?,?)',(uid,now))
 
-def pair(ask,answer):
-    return f"""<article class="dialog"><div class="ask"><b>Em</b><p>{h(ask)}</p></div>
+def pair(ask,answer,mid,star=0,vote=0,saved=False):
+    actions=f"""<div class="actions5" data-mid="{mid}">
+      <button type="button" data-star="answer/{mid}" class="bookmark5" aria-label="Lưu vào sổ tay" aria-pressed="{str(bool(saved)).lower()}"></button>
+      <button type="button" data-react="star" aria-pressed="{str(bool(star)).lower()}">Yêu thích</button>
+      <button type="button" data-react="1" aria-pressed="{str(vote==1).lower()}" title="Hữu ích">👍</button>
+      <button type="button" data-react="-1" aria-pressed="{str(vote==-1).lower()}" title="Chưa hữu ích">👎</button>
+      <a href="/?p=feedback&amp;reply={mid}">Báo cáo</a></div>"""
+    return f"""<article class="dialog" id="msg-{mid}"><div class="ask"><b>Em</b><p>{h(ask)}</p></div>
       <div class="answer"><svg class="icon apple" viewBox="0 0 64 64" aria-hidden="true"><use href="#newton-avatar"/></svg>
       <div><b>Newton</b><p>{h(answer)}</p>
-      <button type="button" class="copy">Sao chép</button></div></div></article>"""
+      <button type="button" class="copy">Sao chép</button>{actions}</div></div></article>"""
 
 def choices(db,cat,ctx,cfg):
     if not ctx.get('pending') or not cfg['practice']:
@@ -54,8 +61,10 @@ def respond(db,cat,user,cfg,f,ref=None):
     if op in ('clear','new'):
         if op=='clear':
             db.execute('DELETE FROM chat')
-        db.execute("UPDATE conversation SET thread=thread+1,context='{}' WHERE id=1")
-        return {'clear':True,'thread':thread+1}
+            db.execute('DELETE FROM threads')
+        new=max(thread,one(db,'SELECT coalesce(max(id),0) FROM threads'))+1
+        db.execute("UPDATE conversation SET thread=?,context='{}' WHERE id=1",(new,))
+        return {'clear':True,'thread':new}
     b=int(f.get('b') or 0)
     if b and b not in cat.lessons:
         raise Problem('Bài đã ẩn hoặc không tồn tại.',404)
@@ -65,7 +74,7 @@ def respond(db,cat,user,cfg,f,ref=None):
         ref=record_ref(db,cat,f['record'])
     if ref:
         if op=='ask':
-            thread+=1
+            thread=max(thread,one(db,'SELECT coalesce(max(id),0) FROM threads'))+1
         ask='Giúp mình câu '+question_code(ref['b'],ref['i'])
         if f.get('record'):
             ask+=' · Lượt #'+str(int(f['record']))
@@ -89,25 +98,93 @@ def respond(db,cat,user,cfg,f,ref=None):
         trim(db,'unknowns',cfg['unknown'])
         topic='Chưa nhận diện'
     db.execute('INSERT INTO topics VALUES(?,1) ON CONFLICT(topic) DO UPDATE SET n=n+1',(topic[:180],))
-    db.execute('INSERT INTO chat(q,a,thread) VALUES(?,?,?)',(ask,answer,thread))
+    mid=secrets.token_hex(12)
+    stamp=int(time.time())
+    if db.execute('INSERT OR IGNORE INTO threads VALUES(?,?,?,?)',(thread,' '.join(ask.split())[:54],dumps(ctx),stamp)).rowcount:
+        count(db,'Newton','Cuộc trò chuyện')
+    db.execute('UPDATE threads SET context=?,stamp=? WHERE id=?',(dumps(ctx),stamp,thread))
+    db.execute('INSERT INTO chat(q,a,thread,mid,stamp) VALUES(?,?,?,?,?)',(ask,answer,thread,mid,stamp))
     db.execute('UPDATE conversation SET thread=?,context=? WHERE id=1',(thread,dumps(ctx)))
-    trim(db,'chat',cfg['history']//2)
     activity(db,uid,messages=1)
-    return dict(html=pair(ask,answer),choices=choices(db,cat,ctx,cfg),thread=thread,
+    return dict(html=pair(ask,answer,mid),choices=choices(db,cat,ctx,cfg),thread=thread,
                 limit=cfg['history']//2)
 
-def view(db,cat,user,cfg,a):
-    thread,ctx=state(db)
-    history=db.execute('SELECT q,a,thread FROM chat ORDER BY rowid DESC LIMIT ?',(cfg['history']//2,)).fetchall()
-    active=''.join(pair(q,ans) for q,ans,k in reversed(history) if k==thread)
-    previous=''.join(pair(q,ans) for q,ans,k in reversed(history) if k!=thread)
-    old=f'<details class="past"><summary>Trao đổi trước đây</summary>{previous}</details>' if previous else ''
+def manage(db,f):
+    if f['op']=='react':
+        mid=f['mid']
+        row=db.execute('SELECT star,vote FROM chat WHERE mid=?',(mid,)).fetchone()
+        if not row:raise Problem('Không có câu trả lời.',404)
+        star,vote=row
+        if f['value']=='star':star=1-star
+        else:
+            v=int(f['value'])
+            if v not in (-1,1):raise Problem('Lựa chọn không hợp lệ.')
+            vote=0 if vote==v else v
+            if vote:count(db,'Newton','Hữu ích' if vote==1 else 'Chưa hữu ích')
+        db.execute('UPDATE chat SET star=?,vote=? WHERE mid=?',(star,vote,mid))
+        return dict(star=star,vote=vote)
+    k=int(f['id'])
+    row=db.execute('SELECT * FROM threads WHERE id=?',(k,)).fetchone()
+    if not row:raise Problem('Cuộc trò chuyện không còn tồn tại.',404)
+    if f['action']=='switch':
+        db.execute('UPDATE conversation SET thread=?,context=?',(k,row['context']))
+    elif f['action']=='rename' and f.get('title','').strip():
+        db.execute('UPDATE threads SET title=? WHERE id=?',(f['title'].strip()[:80],k))
+    elif f['action']=='remove':
+        db.execute('DELETE FROM chat WHERE thread=?',(k,))
+        db.execute('DELETE FROM threads WHERE id=?',(k,))
+        db.execute("UPDATE conversation SET thread=?,context='{}' WHERE thread=?",(max(k,one(db,'SELECT coalesce(max(id),0) FROM threads'))+1,k))
+    else:raise Problem('Kiểm tra tên cuộc trò chuyện.')
+    return dict(goto='/?p=tutor')
+
+def view(db,cat,user,cfg,a,mini=False):
+    current,ctx=state(db)
+    thread=current
+    mid=a.get('message','')
+    limit=min(cfg['history']//2,15 if mini else 40)
+    start=max(0,int(a.get('offset',0)))
+    row=None
+    if mid:
+        row=db.execute('SELECT thread,rowid FROM chat WHERE mid=?',(mid,)).fetchone()
+        if row:
+            thread=row[0]
+            start=one(db,'SELECT count(*) FROM chat WHERE thread=? AND rowid>?',thread,row[1])//limit*limit
+    sql="""SELECT q,a,mid,star,vote,exists(SELECT 1 FROM margin WHERE source='answer/'||mid AND removed=0)
+           FROM chat WHERE thread=? ORDER BY rowid DESC LIMIT ? OFFSET ?"""
+    rows=list(db.execute(sql,(thread,limit+1,start)))
+    active=''.join(pair(*r) for r in reversed(rows[:limit]))
+    old=''
+    if not mini:
+        from variants import norm
+        db.create_function('normal',1,norm)
+        term=a.get('s','')[:80]
+        query=""" FROM threads WHERE instr(normal(title),normal(?)) OR EXISTS
+               (SELECT 1 FROM chat WHERE thread=threads.id AND instr(normal(q||a),normal(?)))"""
+        params=[term,term]
+        if a.get('fav'):
+            query=' FROM threads WHERE EXISTS(SELECT 1 FROM chat WHERE thread=threads.id AND star=1)'
+            params=[]
+        links=''
+        for k,title,stamp in db.execute('SELECT id,title,stamp'+query+' ORDER BY stamp DESC,id DESC LIMIT 15 OFFSET ?',(*params,max(0,int(a.get('pg',1))-1)*15)):
+            links+=f"""<div class="line5" data-thread="{k}"><button class="btn small" data-act="switch">{h(title)}</button>
+            <small>{when(stamp)}</small><button data-act="rename">Đổi tên</button><button class="plain" data-act="remove">Xóa</button></div>"""
+        opened='open' if term or a.get('fav') or a.get('pg') else ''
+        old=f"""<details class="past" {opened}><summary>Cuộc trò chuyện của tôi</summary><form class="line5">
+        {hidden(p='tutor')}<input type="search" placeholder="Tìm cuộc trò chuyện" name="s" value="{h(term)}"><button class="btn small">Tìm</button>
+        <a href="/?p=tutor&amp;fav=1">Có mục yêu thích</a> · <a href="/?p=tutor">Tất cả</a></form>
+        {links or 'Chưa có cuộc trò chuyện phù hợp.'}{pager(a,one(db,'SELECT count(*)'+query,*params),15)}</details>"""
+    more=''
+    if mid and not row:more='<p class="fine">Hội thoại gốc đã xóa. Bản đã lưu vẫn còn trong sổ tay.</p>'
+    elif thread!=current:
+        more=f'<span data-thread="{thread}"><button class="btn" data-act="switch">Mở lại cuộc trò chuyện này</button></span>'
+    elif len(rows)>limit:more=f'<a href="/?p=tutor&amp;offset={start+limit}">Tin cũ hơn</a>'
+    if start:more+=' <a href="/?p=tutor">Tin mới nhất</a>'
     selected=int(a.get('b',0))
     options='<option value="0">Tự nhận diện bài</option>'+''.join(
         f'<option value="{b}" {"selected" if b==selected else ""}>{h(cat.title(b))}</option>' for b in cat.lessons)
-    shortcuts=''.join(f'<button type="button" data-text="{label}">{label}</button>' for label in newton.QUICK if cfg['practice'] or label!='Cho bài tương tự')
     apple=icon('apple').replace('<svg ','<svg id="newton-avatar" ')
-    return heading('Gia sư Newton',badge('Vật lí 10','rose'))+f"""
+    intro=('<a class="btn small" href="/?p=tutor">Quản lý hội thoại</a>' if mini else heading('Gia sư Newton')+old)
+    return intro+f"""
     <section class="paper classroom">
     <form class="chat-top" action="/" method="post">
         {hidden(csrf=user['csrf'],thread=thread)}
@@ -115,19 +192,18 @@ def view(db,cat,user,cfg,a):
         <button class="plain" name="p" value="clear" data-confirm="Xóa toàn bộ lịch sử trò chuyện của tài khoản này?">Xóa lịch sử</button>
     </form>
     <div id="messages" tabindex="0" aria-label="Hội thoại">
-        {old}
+        {more}
         <div class="intro-bot">{apple}<div><b>Chào em, mình là Newton!</b>
           <p>Hỏi về bài học hoặc nhập các lần đo. Ví dụ “10,1; 10,2; 10,3 cm. Sai số dụng cụ 0,05 cm”.</p>
           <small>Mình dùng kiến thức đã duyệt và các phép tính có sẵn. Em đừng gửi thông tin cá nhân nhé.</small></div></div>
         <div id="recent" role="log" aria-live="polite">{active}</div>
         <div class="suggest" id="versions">{choices(db,cat,ctx,cfg)}</div>
     </div>
-    <form class="compose" method="post" action="/" id="compose">
+    <form {"hidden" if thread!=current or start else ""} class="compose" method="post" action="/" id="compose">
         {hidden(csrf=user['csrf'],p='chat',thread=thread)}
-        <div class="suggest">{shortcuts}</div>
         <select name="b" aria-label="Chọn bài">{options}</select>
         <div class="write"><textarea rows="2" name="ask" maxlength="{cfg['length']}" required
-           aria-label="Tin nhắn" placeholder="Hỏi Newton…"></textarea>
+           aria-label="Tin nhắn" placeholder="Hỏi Newton…">{h(a.get("ask","")[:cfg["length"]])}</textarea>
            <button class="btn red" type="submit">Gửi {icon('send')}</button></div>
         <div class="chat-info"><small>Enter để gửi · Shift + Enter để xuống dòng</small>
            <small id="status" role="status"></small></div>

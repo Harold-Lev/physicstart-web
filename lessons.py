@@ -12,7 +12,7 @@ from variants import norm,issue
 from drawings import icon, brand, document, account_link
 from storage import get,FEATURES,EXERCISES_PAUSED
 
-NAV={'home':'Trang chủ',**FEATURES}
+NAV={'home':'Trang chủ',**FEATURES,'book':'Sổ tay của tôi','feedback':'Góp ý'}
 
 def url(p, **kw):
     return '/?' + h(urlencode(dict(p=p, **kw)))
@@ -44,7 +44,7 @@ def header(page,user,cfg):
     for key, text in NAV.items():
         if not cfg.get(key,1):
             continue
-        if page in ('home','settings') and key not in ('home', 'theory', 'find'):
+        if key in ('practice','roadmap','lab'):
             continue
         current = ' aria-current="page"' if key == active else ''
         menu.append(f'<a href="{url(key)}"{current}>{text}</a>')
@@ -93,9 +93,10 @@ def feature(p, art, label, chip, color, description, note):
     </article>"""
 
 
-def home(latest,cat,cfg):
+def home(latest,cat,cfg,db,user):
+    import hub
     formats = ''.join(f'<a href="{url("practice",kind=k)}">{v}</a>' for k, v in KINDS.items())
-    out=heading('Góc học tập',search() if cfg['find'] and not EXERCISES_PAUSED else '')
+    out=hub.welcome(db,user)+heading('Góc học tập')
     for kind,label in [('notice','Thông báo'),('update','Lịch sử cập nhật')]:
         posts=[x for x in cat.posts if x['kind']==kind]
         if posts:
@@ -124,7 +125,10 @@ def home(latest,cat,cfg):
             feature('practice','practice','Vào luyện tập','Đang cập nhật','gold','Ôn lại kiến thức qua các dạng bài tập.','')]
     cards.insert(0,feature('theory','bulb','Xem lý thuyết','Lớp 10–12','gold',
         'Theo từng chương, kèm công thức, sơ đồ tư duy và ghi chú riêng.',''))
-    return out+'<div class="stack">'+''.join(card for key,card in zip(("theory","roadmap","practice","lab","tutor"),cards) if cfg[key])+'</div>'
+    main=[cards[i] for i,k in [(0,'theory'),(4,'tutor'),(3,'lab')] if cfg[k]]
+    main.insert(1,feature('book','book','Mở sổ tay','Cá nhân','blue','Tìm lại ghi chú, đoạn đánh dấu và nội dung đã lưu.',''))
+    paused=' · '.join(link(k,NAV[k]+' · Đang cập nhật','small') for k in ('roadmap','practice') if cfg[k])
+    return out+'<div class="stack">'+''.join(main)+'</div><div class="line5">'+paused+'</div>'+hub.history(db)
 
 
 def kind_links(b, *, selected='', practice=False):
@@ -367,9 +371,22 @@ def lab(a,cat,cfg):
 
 def render(db,a,user,cat,cfg):
     page=a.get('p','home')
+    import hub
+    if page in hub.PAGES:
+        hub.count(db,'Chức năng',hub.PAGES[page])
+        return hub.page(db,a,user,cfg)
     if page=='theory':
+        if not any(k in a for k in ('grade','b','ref','s')):
+            a=dict(a,grade=str(hub.person(db,user['id'])['grade']))
         from theory import view
         name,content=view(a,cfg,db,user)
+        hub.record(db,user,page,name,a)
+        import json
+        if 'id="margins"' in content:
+            from reader import tools
+            content+=tools(db,user,a,cat,cfg)
+        keys=[k for k, in db.execute("SELECT source FROM margin WHERE source IS NOT NULL AND removed=0 AND kind!='answer'")]
+        content+=f'<div id="keys5" data-keys="{h(json.dumps(keys))}" hidden></div>'
         return document(name,header(page,user,cfg)+f'<main class="wrap">{content}</main>',page,user['theme'])
     if EXERCISES_PAUSED and page in ('roadmap','practice','lesson','q','result','find'):
         key={'lesson':'roadmap','q':'practice','result':'practice'}.get(page,page)
@@ -382,7 +399,7 @@ def render(db,a,user,cat,cfg):
         rows=db.execute('SELECT b,i,ok FROM log WHERE id IN (SELECT max(id) FROM log GROUP BY b,i)')
         latest={(n,i):ok for n,i,ok in rows if cat.has(n,i)}
         if page=='home':
-            content=home(latest,cat,cfg)
+            content=home(latest,cat,cfg,db,user)
         elif page=='lesson':
             content=lesson(b,latest,cat,cfg)
         else:
@@ -398,5 +415,6 @@ def render(db,a,user,cat,cfg):
         content=chat.view(db,cat,user,dict(cfg,practice=0) if EXERCISES_PAUSED else cfg,a)
     else:
         raise Problem('Không tìm thấy trang.',404)
+    if page in ('lab','tutor'):hub.record(db,user,page,NAV[page],a)
     name=cat.title(b) if page=='lesson' else {'q':'Luyện tập','result':'Lời giải'}.get(page,NAV.get(page))
     return document(name,header(page,user,cfg)+f'<main class="wrap">{content}</main>',page,user['theme'])

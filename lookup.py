@@ -1,0 +1,91 @@
+"""Process-local inverted index for published lessons. Private rows never enter shared caches."""
+import re,difflib,threading
+from html import escape as h,unescape
+from urllib.parse import urlencode
+from storage import get,now
+from variants import norm
+from hub import panel,select,pager,count
+import journal,texts,theory,mindmap,terms
+TYPES={'lesson':'Bài học và chương','text':'Lý thuyết','formula':'Công thức','term':'Thuật ngữ','map':'Sơ đồ tư duy','note':'Ghi chú','saved':'Đã lưu'}
+cache={}
+lock=threading.Lock()
+def words(s):
+    return norm(s).split()+re.findall(r'[α-ωΔΩ≈≤≥=]',s.lower())
+def build(db):
+    rows=[];idx={};suggest=set(terms.WORDS)
+    def add(g,k,title,content,url):
+        i=len(rows)
+        rows.append((g,k,title,content,url))
+        for token in set(words(content)):idx.setdefault(token,set()).add(i)
+    for g in (10,11,12):
+        for i,ch in enumerate(texts.chapters(g),1):
+            add(g,'lesson',f'Lớp {g} · '+ch,ch,f'/?p=theory&grade={g}#chuong-{i}')
+        for n,(ch,name,_) in texts.listing(db,g).items():
+            base=f'/?p=theory&grade={g}&b={n}'
+            title=f'Lớp {g} · Bài {n} · {name}'
+            suggest.add(name)
+            add(g,'lesson',title,title+' · '+texts.chapters(g)[ch],base)
+            html=texts.published(db,g,n)['body']
+            for j,block in enumerate(re.split('(?=<h2[ >])',html)):
+                dest=base+(f'#muc-{j}' if j else '')
+                data=' '.join(texts.plain(re.sub(r'</(p|h[23]|li|td|div)>',r'</\1> ',block)).split())
+                if data:add(g,'text',title,data,dest)
+                for meaning,term in re.findall(r'data-meaning="([^"]*)"[^>]*>(.*?)</',block,re.S):
+                    add(g,'term',title,texts.plain(term)+' · '+unescape(meaning),dest)
+            for j,item in enumerate(journal.formulas(html)):add(g,'formula',title,item,base+'#formula-'+str(j))
+    for j,item in enumerate(journal.formulas(theory.appendix().split('<tbody>')[1])):
+        add(10,'formula','Công thức và đơn vị SI',item,'/?p=theory&ref=si#formula-'+str(j))
+    for n,text in mindmap.RECAP.items():
+        ch,name,_=theory.BOOK[n]
+        add(10,'map','Sơ đồ tư duy · '+name,'Sơ đồ tư duy · '+name+' · '+texts.plain(theory.inline(text)),f'/?p=theory&grade=10#on-{ch+1}')
+    return rows,idx,sorted(suggest)
+def index(db):
+    key=get(db,'instance'),db.execute('SELECT count(*),sum(modified) FROM texts').fetchone()[:]
+    with lock:
+        if key not in cache:
+            cache.clear();cache[key]=build(db)
+        return cache[key]
+def snippet(text,tokens):
+    bits=re.split(r'(\w+|[≈=≤≥])',text)
+    found=[i for i,x in enumerate(bits) if (norm(x) in tokens or x.lower() in tokens) and x]
+    j=max(0,(found[0] if found else 0)-15)
+    return ('…' if j else '')+''.join('<mark>'+h(x)+'</mark>' if i in found else h(x) for i,x in enumerate(bits[j:j+80],j))+('…' if len(bits)>j+80 else '')
+def search(db,a,cfg):
+    q=' '.join(a.get('s','').split())[:100];g=int(a.get('grade') or 0);k=a.get('type')
+    rows,idx,suggestions=index(db) if cfg['theory'] else ([],{},[])
+    recent=list(db.execute('SELECT term FROM queries ORDER BY stamp DESC,rowid DESC LIMIT 8'))
+    hints=''.join('<option value="'+h(x)+'">' for x in suggestions)
+    out=panel(f"""<form class="line5"><input type="hidden" name="p" value="find"><label>Từ khóa<input name="s" list="ideas5" autocomplete="off" required type="search" maxlength="100" placeholder="Ví dụ, vận tốc" value="{h(q)}"></label>
+     <datalist id="ideas5">{hints}</datalist>{select('grade',{'':'Mọi lớp',10:'Lớp 10',11:'Lớp 11',12:'Lớp 12'},g)}
+     {select('type',{'':'Mọi nội dung',**TYPES},k)}<button class="btn red">Tìm kiếm</button></form>
+     <div class="line5">"""+' '.join(f'<a href="/?p=find&amp;{urlencode(dict(s=t))}">{h(t)}</a>' for t, in recent)+('<button class="plain" data-clear="queries">Xóa lịch sử tìm kiếm</button>' if recent else '')+'</div>')
+    if not q:return out
+    db.execute('INSERT OR REPLACE INTO queries VALUES(?,?)',(q,now()))
+    tokens=words(q)[:15];results=[];matches=set();possible=None
+    if cfg['tutor']:out+=f'<a class="btn" href="/?p=tutor&amp;{urlencode(dict(ask=q))}">Hỏi Newton về “{h(q)}”</a>'
+    for word in tokens:
+        candidates=[word] if word in idx else difflib.get_close_matches(word,idx,3,cutoff=.68) if len(word)>=3 else []
+        part=set()
+        for w in candidates:part.update(idx[w]);matches.add(w)
+        possible=part if possible is None else possible & part
+    def include(row):
+        grade,kind,title,content,url=row
+        if (g and grade!=g) or (k and k!=kind):return
+        results.append((list(TYPES).index(kind),norm(q) not in norm(content),len(content),row))
+    for i in sorted(possible or []):include(rows[i])
+    if k in ('note','saved','',None):
+        for row in db.execute('SELECT * FROM margin WHERE removed=0'):
+            text=row['quote']+' '+row['note']
+            if tokens and all(x in norm(text).split() or len(x)>3 and difflib.get_close_matches(x,norm(text).split(),1,.78) for x in tokens):
+                include((row['grade'],'saved' if row['source'] else 'note',journal.KINDS[row['kind']],text,journal.source(row)))
+    if 'pg' not in a:
+        # Only exact matches to a curated, shipped physics vocabulary can reach analytics.
+        safe={norm(x):x for x in [*terms.WORDS,*(v[1] for v in theory.BOOK.values()),'công thức','điện trường','sóng','quang học','gia tốc','lực','vận tốc','sơ đồ tư duy']}
+        if norm(q) in safe:count(db,'Tìm kiếm' if possible else 'Không tìm thấy',safe[norm(q)])
+    if not results:return out+panel('Chưa có kết quả. Thử rút ngắn từ khóa hoặc bỏ bộ lọc.')
+    start=20*(max(1,int(a.get('pg',1)))-1);group=None
+    out+=f'<p>{len(results)} kết quả</p>'
+    for _,_,_,(grade,kind,title,content,url) in sorted(results)[start:start+20]:
+        if group!=kind:group=kind;out+='<h2>'+TYPES[kind]+'</h2>'
+        out+=panel(f'<a href="{h(url)}">{h(title)}</a><p>{snippet(content,matches|set(tokens))}</p>')
+    return out+pager(a,len(results))

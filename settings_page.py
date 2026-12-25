@@ -87,13 +87,17 @@ def danger_zone(user, blocked, confirm, error):
 
 
 def view(db, user, cfg, query, password_error='', delete_error=''):
-    theme = user['theme']
+    import recovery,hub
+    r=hub.person(db,user['id'])
+    email_notice=dict(sent='Đã gửi mã xác thực.',failed='Chưa gửi được. Kiểm tra địa chỉ, liên kết hiện tại và thử lại sau 60 giây.',invalid=recovery.bad,linked='Đã xác thực và liên kết email.').get(query.get('email'),'')
+    theme = 'auto' if r['auto'] else user['theme']
     choices = ''.join(preview(mode, theme == mode) for mode in ('light', 'dark'))
+    choices+=f'<button type="submit" class="theme-choice auto5" name="theme" value="auto" aria-pressed="{str(bool(r["auto"])).lower()}">Tự động theo thiết bị</button>'
     feedback = 'Đã lưu giao diện.' if query.get('saved') == 'theme' else ''
     confirm = bool(delete_error) or query.get('confirm') == 'delete'
     body = f"""<main class="wrap settings-main">
     <h1>Cài đặt</h1>
-    <div class="preferences-grid">
+    <h2>Thông tin cá nhân</h2>{hub.panel(hub.identity(r))}<div class="preferences-grid">
         <section class="paper preference-card portrait-card">
             <h2>Ảnh đại diện</h2>
             <div class="portrait-wrap">
@@ -127,7 +131,10 @@ def view(db, user, cfg, query, password_error='', delete_error=''):
             </form>
         </section>
     </div>
-    <section class="paper preference-card password-card" id="password">
+    {hub.panel('<h2>Chế độ đọc</h2>'+hub.reader(r))}
+    <h2>Tài khoản và bảo mật</h2>
+    <section id="email"  class="paper preference-card"><p role="status">{email_notice}</p>{recovery.panel(db,user)}</section>
+    <section class="paper preference-card password-card"  id="password">
         <h2>{icon('lock')}Đổi mật khẩu</h2>
         <p class="setting-hint" id="password-help">Mật khẩu mới cần từ 10 đến 128 ký tự và phải khác mật khẩu hiện tại.</p>
         <form method="post" action="/password#password" id="password-form" aria-describedby="password-help">
@@ -140,6 +147,9 @@ def view(db, user, cfg, query, password_error='', delete_error=''):
             </div>
         </form>
     </section>
+    {hub.sessions(db,user)}
+    <h2>Dữ liệu cá nhân</h2>{hub.controls()}
     {danger_zone(user, last_admin(db, user), confirm, delete_error)}
+    <h2>Trợ giúp</h2>{hub.panel('<a class="btn" href="/?tour=1">Xem lại hướng dẫn</a> '+hub.ui_links())}
     </main>"""
     return document('Cài đặt', header('settings', user, cfg)+body, 'settings', theme)

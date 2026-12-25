@@ -1,28 +1,51 @@
-# PhysicStart Web v4.6 · Soạn bài và ghi chú
+# PhysicStart Web v5.0
 
-## Cập nhật từ v4.5
+Ứng dụng WSGI thuần Python 3.10 trở lên, cơ sở dữ liệu SQLite. Không cần cài thêm thư viện chạy web. Đọc hai tài liệu HTML đi kèm gói phát hành trước khi nâng cấp.
 
-1. Trên website v4.5, đăng nhập Admin và vào **Quản trị → Sao lưu**. Tải bản ZIP dữ liệu, giữ kín ở máy cá nhân. Ghi lại mã commit của v4.5 trước khi cập nhật.
-2. Giải nén **PhysicStart-Update-v4.5-v4.6.zip**. Trong GitHub, mở thư mục đang chứa webapp.py. Chọn **Add file → Upload files**, đưa cả 15 tệp vừa giải nén vào cùng cấp với webapp.py rồi chọn **Commit changes**. Nếu bạn đã tự sửa một trong các tệp cũ, hãy đối chiếu trước khi thay thế.
-3. Trong Bash Console của PythonAnywhere, chuyển tới thư mục kho Git đang được WSGI sử dụng. Chạy lệnh bên dưới.
+## Từ v4.7
 
-```bash
-git pull --ff-only
-```
+1. Ghi lại commit, phiên bản Python, đường dẫn WSGI và giá trị PHYSICSTART_DATA đang dùng. Trong Quản trị → Sao lưu, tải bản sao về máy và giữ kín.
+2. Giải nén gói Update vào thư mục gốc của repository, giữ nguyên các thư mục con. Đưa thay đổi lên nhánh triển khai. Không đưa bất kỳ tệp tài khoản, bản sao lưu hay OAuth nào vào Git. Không có tệp phải xóa.
+3. Trong Bash, chạy lệnh dưới rồi bấm Web → Reload khi Git thành công.
 
-4. Khi lệnh thành công, vào **Web → Reload**. Nếu quản lý tệp trực tiếp bằng PythonAnywhere Files, tải đủ 15 tệp lên đúng thư mục rồi Reload và bỏ qua thao tác Git.
-5. Đăng nhập lại. Vào **Quản trị → Lý thuyết** và mở Bài 8 để kiểm tra. Thử một bài nháp trước khi xuất bản. Nếu còn thấy giao diện cũ, nhấn Ctrl + F5.
+~~~bash
+cd /home/PhysicStart/physicstart-web && git pull --ff-only
+~~~
 
-Giữ nguyên thư mục dữ liệu, PHYSICSTART_DATA, WSGI và các tài khoản. Không tải SQLite, tệp môi trường hay bản sao lưu lên GitHub. Các bảng bổ sung tự khởi tạo khi mở website và khi tài khoản đọc bài. Không cần chạy lệnh tạo cơ sở dữ liệu mới hay cài thêm thư viện. Không cần bật máy cá nhân sau khi cập nhật.
+Bảng hệ thống nâng cấp tự động khi ứng dụng truy cập SQLite. Tệp học sinh được bổ sung cấu trúc khi truy cập lần đầu. Giữ nguyên thư mục dữ liệu bên ngoài thư mục mã nguồn. Phục hồi v4.7 cần bản sao dữ liệu trước nâng cấp cùng mã nguồn tương ứng.
 
-### Các tệp trong gói cập nhật
+## Cấu trúc v5.0
 
-| Mục | Tệp |
-| --- | --- |
-| Thêm mới | texts.py, terms.py, notebook.py, richtext.py, workspace.js, notation.woff |
-| Thay thế | admin.py, drawings.py, lessons.py, mindmap.py, storage.py, theory.py, variants.py, webapp.py, theme.css |
+- upgrade.py quản lý thay đổi bổ sung cho dữ liệu cũ. Mốc hệ thống release5 và bảng riêng upgrade5 ngăn chạy lặp. user_version 4 tiếp tục dùng cho phần khởi tạo cũ.
+- hub.py quản lý hồ sơ, tiến độ, lịch sử, cài đặt và xuất dữ liệu.
+- journal.py, notebook.py và lookup.py dùng chung ghi chú theo tài khoản. Chỉ mục dùng chung chỉ chứa nội dung học đã xuất bản.
+- reader.py, reading.js, chat.py, workspace.js hỗ trợ chế độ đọc, tập trung, ghi chú và Newton.
+- mailer.py, recovery.py và gmail_setup.py gửi thư bằng quyền gmail.send. Tệp mặc định là ~/.physicstart/gmail.json hoặc đặt biến PHYSICSTART_MAIL trỏ đến tệp bên ngoài mã nguồn. Không có cấu hình thì đăng ký, đăng nhập và cấp mật khẩu tạm vẫn dùng được.
+- dashboard.py, editions.py và support.py phục vụ báo cáo, phiên bản biên soạn, FAQ và hỗ trợ. PHYSICSTART_QUOTA_MB cho phép đặt ngưỡng tham chiếu nội bộ theo dung lượng thực tế.
+- app.webmanifest, sw.js, offline.py và offline.js hỗ trợ lưu bản đọc không chứa dữ liệu tài khoản. Khi thay đổi tài nguyên giao diện, đổi số phiên bản URL trong drawings.py, offline.py, offline.html, sw.js và tên bộ nhớ giao diện trong sw.js.
 
-Bản đầy đủ còn có hướng dẫn này và mã kiểm thử. Các tệp bai1.md đến bai34.md vẫn là nguồn ban đầu.
+## Kiểm thử riêng
+
+~~~bash
+python3 -B -m unittest discover -s tests -v
+python3 -B tests/upgrade50.py /duong/dan/ma-nguon-v4.7
+node tests/test_map.cjs
+~~~
+
+Node chỉ dùng khi kiểm thử JavaScript trên máy phát triển. Mọi bài kiểm thử tích hợp dùng thư mục tạm. Không chạy thử gửi Gmail từ mã kiểm thử. Các bước cấp quyền thật nằm trong Huong-dan-Gmail-API.html.
+
+## Cài đặt cá nhân
+
+- **Giao diện.** Bấm vào hình minh họa Sáng hoặc Tối. Giao diện đổi ngay, tự lưu theo tài khoản và áp dụng khi mở trang trên thiết bị khác. Nếu lưu thất bại, giao diện trở về lựa chọn trước đó.
+- **Ảnh đại diện.** Bấm Chọn ảnh, kiểm tra khung tròn rồi Lưu ảnh hoặc Hủy. Chọn JPG, PNG hoặc WebP tối đa 12 MB và 40 triệu điểm ảnh. Trình duyệt cắt giữa và thu ảnh thành PNG vuông 160 × 160 px trước khi gửi. Ứng dụng chỉ giữ ảnh hiện tại trong bảng preferences. Tính năng này cần JavaScript.
+- **Đổi mật khẩu.** Nhập mật khẩu hiện tại, mật khẩu mới 10–128 ký tự và xác nhận mật khẩu mới. Dùng nút hình mắt để kiểm tra từng ô. Sau khi đổi, mọi phiên đăng nhập đều kết thúc. Nếu quản trị viên cấp mật khẩu tạm, người dùng vẫn phải đổi mật khẩu trước khi truy cập tính năng khác.
+- **Xóa tài khoản.** Khi bấm Xóa tài khoản, đọc cảnh báo và kiểm tra lại tên tài khoản. Chọn Hủy để giữ nguyên. Để xóa, nhập đúng mật khẩu hiện tại rồi bấm Xóa vĩnh viễn. Quản trị viên cuối cùng đang hoạt động cần cấp quyền cho một người khác trước khi xóa tài khoản của mình.
+
+## Phạm vi xóa và sao lưu
+
+Yêu cầu xóa chỉ áp dụng cho tài khoản đang đăng nhập. Tài khoản, ảnh, tùy chọn, phiên đăng nhập, ghi chú, lượt làm bài, lịch sử trò chuyện và hoạt động riêng sẽ bị xóa khỏi hệ thống đang chạy. Tên tài khoản trong nhật ký quản trị được ẩn. Tài liệu chung, số liệu tổng hợp không gắn danh tính và tài khoản khác được giữ lại. Đăng ký lại cùng tên sẽ tạo hồ sơ trống.
+
+Không thể hoàn tác bằng giao diện. Các bản sao lưu đã tải xuống trước đó vẫn có thể chứa dữ liệu cũ. Bảo quản chúng riêng tư. Phục hồi một bản sao cũ có thể đưa trở lại cả tài khoản đã xóa và làm mất thay đổi sau thời điểm sao lưu. Khi cần quay lại mã v4.6, sao lưu hiện trạng rồi đưa mã về commit đã ghi và Reload. Không cần xóa bảng preferences.
 
 ## Hướng dẫn cho Admin
 
@@ -44,25 +67,12 @@ Bản đầy đủ còn có hướng dẫn này và mã kiểm thử. Các tệp
 4. Ghi chú lưu theo tài khoản, lớp và số bài. Cần kết nối mạng để lưu. Mỗi bài có tối đa 150 đánh dấu cho mỗi tài khoản. Mỗi vùng chọn tối đa 1.200 ký tự và mỗi ghi chú tối đa 1.500 ký tự. Khi văn bản thay đổi, hệ thống tìm lại đoạn trích. Nếu không thể xác định duy nhất, nội dung ghi chú vẫn còn trong danh sách.
 5. Người khác không thấy các ghi chú này trên trang học. Bản sao lưu hệ thống chứa cả dữ liệu cá nhân, nên Admin cần giữ bản sao ở nơi riêng tư.
 
-## Kiểm thử và khôi phục
+## Khôi phục vào thư mục mới
 
-Trong thư mục mã nguồn đầy đủ, có thể chạy các bài kiểm thử sau trên máy phát triển. Các bài kiểm thử dùng thư mục SQLite tạm.
-
-```bash
-python3 -B tests/test_web.py
-python3 -B tests/test_study.py
-python3 -B tests/upgrade46.py /duong/dan/den/thu-muc-v4.5
-node tests/test_map.cjs
-```
-
-Đã kiểm tra 34 bài, bảng SI, phân quyền và CSRF, nháp và xuất bản, ẩn và trở về bản gốc, ảnh, câu hỏi đảo phương án, chấm điểm, ghi chú riêng, đổi thiết bị bằng phiên đăng nhập khác, cập nhật văn bản, nâng cấp và khôi phục dữ liệu thử. Thử thao tác giao diện trên trình duyệt Chromium nhúng với kích thước máy tính và điện thoại. Các thao tác mạng trong phép thử giao diện dùng phản hồi mô phỏng. Đường dẫn máy chủ được thử riêng qua WSGI. Chưa kiểm tra trên điện thoại vật lý hay tài khoản PythonAnywhere đang chạy.
-
-Khi cần quay về v4.5, lưu một bản sao dữ liệu mới trước. Đưa mã về commit đã ghi, kiểm tra các tệp đã trở về đúng bản v4.5 rồi Reload. Bản v4.5 không hiển thị các bảng mới. Đừng xóa chúng. Nếu phải phục hồi SQLite, dùng thư mục mới chưa tồn tại và giữ nguyên thư mục cũ.
+Dùng thư mục đích chưa tồn tại. Sau khi kiểm tra bản sao, đổi PHYSICSTART_DATA trong cấu hình WSGI nếu cần rồi Reload.
 
 ```bash
 python3 manage.py restore /duong/dan/backup.zip /duong/dan/thu-muc-khoi-phuc-moi
 ```
-
-Kiểm tra bản sao, trỏ PHYSICSTART_DATA trong cấu hình WSGI sang thư mục mới rồi Reload. Khôi phục bản cũ sẽ bỏ qua các thay đổi sau thời điểm sao lưu.
 
 Phông notation.woff là một tập con của DejaVu Sans cho ký hiệu khoa học. Thông báo bản quyền và giấy phép được giữ trong bảng tên của phông.

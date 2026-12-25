@@ -92,7 +92,7 @@ def main():
     else:
         with closing(accounts()) as db:
             if args.action=='migrate':
-                print('Dữ liệu v4 tại',data_dir())
+                print('Dữ liệu v5 tại',data_dir())
                 for key,sql in [('Tài khoản','SELECT count(*) FROM users'),
                                 ('Câu hỏi',"SELECT count(*) FROM items WHERE family='question'"),
                                 ('Lượt làm','SELECT coalesce(sum(n),0) FROM scores')]:

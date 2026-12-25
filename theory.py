@@ -150,7 +150,7 @@ def grade_links(active):
     from lessons import url
     links = []
     for grade in ('10', *PREVIEW_CHAPTERS):
-        target = url('theory') if grade == '10' else url('theory', grade=grade)
+        target = url('theory', grade=grade)
         current = ' aria-current="page"' if grade == active else ''
         links.append(f'<a class="btn" href="{target}"{current}>Lớp {grade}</a>')
     return '<div class="grades" role="navigation" aria-label="Chọn lớp">' + ''.join(links) + '</div>'
