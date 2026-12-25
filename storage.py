@@ -198,6 +198,11 @@ def accounts():
         archive_exercises(db)
         from richtext import ensure_schema
         ensure_schema(db)
+        # v4.7 is additive. Old accounts default to light with the planet icon.
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='preferences'").fetchone():
+            db.execute("""CREATE TABLE IF NOT EXISTS preferences(
+                uid INTEGER PRIMARY KEY, theme TEXT NOT NULL DEFAULT 'light'
+                CHECK(theme IN ('light','dark')), avatar BLOB)""")
         return db
     except Exception:
         db.close()

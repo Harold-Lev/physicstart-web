@@ -51,9 +51,16 @@ def authenticate(db,path,fields):
     if not re.fullmatch(r'[a-z0-9_]{3,32}',name) or not 1<=len(password)<=128:
         raise ValueError('Kiểm tra tên đăng nhập và mật khẩu.')
     if path=='/register':
+        from storage import get, student_path
         salt,digest=new_password(password)
+        # A deleted user may have been the highest INTEGER PRIMARY KEY.
+        # Keep both old per-user filenames and stale admin links out of circulation.
+        last=db.execute("SELECT coalesce(max(id),0) FROM users").fetchone()[0]
+        uid=max(last,int(get(db,'last_deleted_uid',0)))+1
+        while student_path(uid).exists():
+            uid+=1
         try:
-            return db.execute('INSERT INTO users(name,salt,digest) VALUES(?,?,?)',(name,salt,digest)).lastrowid
+            return db.execute('INSERT INTO users(id,name,salt,digest) VALUES(?,?,?,?)',(uid,name,salt,digest)).lastrowid
         except sqlite3.IntegrityError:
             raise ValueError('Tên đăng nhập này đã được dùng.') from None
     row=db.execute('SELECT id,salt,digest,locked FROM users WHERE name=?',(name,)).fetchone()

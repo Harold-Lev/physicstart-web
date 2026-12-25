@@ -14,7 +14,7 @@ import manage
 from access import Download,Problem,reset,authenticate
 from catalog import (KINDS,FAMILIES,FIELDS,STATES,save,parse,raw_fields,invalidate,
                      dumps,current,question_code)
-from drawings import brand,document,icon
+from drawings import brand,document,icon,account_link
 from storage import (settings,put,get,student_path,FEATURES,SOLVERS,LIMITS,
                      TZ,today,audit,trim)
 from variants import norm,issue,parameters
@@ -79,10 +79,10 @@ def display(db,user,a,body):
     msg='<p class="flash" role="status">Đã lưu thay đổi.</p>' if a.get('saved')=='1' else ''
     return document(TABS[tab],f"""
     <header class="topbar"><a href="/" class="wordmark">{brand()}PhysicStart</a>
-    <a href="/">Về trang học</a><div class="profile"><b>{h(user['name'])}</b>
+    <a href="/">Về trang học</a><div class="profile">{account_link(user)}
     <form method="post" action="/logout">{hidden(csrf=user['csrf'])}<button class="btn small">Đăng xuất</button></form></div></header>
     <div class="desk"><aside class="side"><strong>Quản trị</strong>{nav}</aside>
-    <main class="admin-main"><h1>{TABS[tab]}</h1>{msg}{body}</main></div>""",'admin')
+    <main class="admin-main"><h1>{TABS[tab]}</h1>{msg}{body}</main></div>""",'admin',user['theme'])
 
 def report(db):
     cat=current(db)

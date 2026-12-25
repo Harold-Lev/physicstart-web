@@ -4,6 +4,13 @@ from html import escape
 # Each pictogram uses a 64-unit grid. The two curved strokes and tiny stars
 # around featured objects share their own wider viewBox.
 ICONS = {
+    "gear": '<path stroke-width="4" d="M26 4h12l2 8 5 3 8-2 6 10-6 6v6l6 6-6 10-8-2-5 3-2 8H26l-2-8-5-3-8 2-6-10 6-6v-6l-6-6 6-10 8 2 5-3Z"/><circle cx="32" cy="32" r="10" stroke-width="4"/>',
+    "eye": '<path stroke-width="4" d="M3 32Q31-7 61 32 32 71 3 32Z"/><circle cx="32" cy="32" r="9" stroke-width="4"/><path class="eye-slash" stroke-width="5" d="M10 9 54 55"/>',
+    "sun": '<g stroke-width="4.5"><circle cx="32" cy="32" r="16" fill="#ffd667"/><path d="M32 3v6m0 46v6M3 32h6m46 0h6M11 11l5 5m32 32 5 5M11 53l5-5m32-32 5-5"/></g>',
+    "moon": '<path stroke-width="4" fill="#a8caff" d="M39 5A27 27 0 1 0 59 40 25 25 0 0 1 39 5Z"/><path fill="#ffdb62" d="m49 9 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z"/>',
+    "upload": '<path stroke-width="4.5" d="M32 43V6M16 22 32 6l16 16M8 38v15q0 4 5 4h38q5 0 5-4V38"/>',
+    "lock": '<path stroke-width="4" d="M17 26V20a15 15 0 0 1 30 0v6"/><rect x="9" y="25" width="46" height="34" rx="6" stroke-width="4" fill="#ffda69"/><path stroke-width="5" d="M32 40v7"/><circle cx="32" cy="39" r="3" fill="currentColor"/>',
+    "bin": '<g stroke-width="4"><path d="M7 15h50M24 14l2-8h12l2 8M14 16l4 40q1 3 4 3h20q3 0 4-3l4-40M26 26l1 21m11-21-1 21"/></g>',
     "bulb": """
     <path fill="#ffdf67" d="M22 45c-.2-6-11-10-10-23C13 11 21 5 33 5c12 0 20 9 19 20-.6 10-10 14-10 20z"/>
     <path fill="#ffb947" stroke="none" d="M50 23c0 10-9 14-10 20H24l-1-4c14-1 22-6 27-16Z"/>
@@ -111,13 +118,30 @@ def brand():
     return '<span class="emblem">' + ''.join(icon(key) for key in ('bulb', 'atom', 'magnet')) + '</span>'
 
 
-def document(title, body, page=""):
+def avatar(user):
+    if user['has_avatar']:
+        return '<img class="avatar-img" src="/avatar" alt="" width="160" height="160">'
+    return icon('planet')
+
+
+def account_link(user, current=False):
+    status = ' aria-current="page"' if current else ''
+    return (f'<a class="account-link" href="/settings"{status} title="Cài đặt">'
+            f'<span class="mini-avatar">{avatar(user)}</span>'
+            f'<span class="account-text"><b>{escape(user["name"])}</b>'
+            f'<span>{icon("gear")}Cài đặt</span></span></a>')
+
+
+def document(title, body, page="", theme="light"):
+    theme = 'dark' if theme == 'dark' else 'light'
+    color = '#131c2b' if theme == 'dark' else '#fbfaf6'
+    settings_js = '<script defer src="/settings.js?v=47"></script>' if page == 'settings' else ''
     workspace='<script defer src="/workspace.js?v=46"></script>' if page in ('theory','admin') else ''
     return f"""<!doctype html>
-<html lang="vi"><head><meta charset="utf-8">
+<html lang="vi" data-theme="{theme}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#fbfaf6">
+<meta name="theme-color" content="{color}">
 <title>{escape(title)} · PhysicStart</title>
 <link rel="preload" href="/ink.woff?v=4" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="/theme.css?v=46">
-<script defer src="/site.js?v=46"></script>{workspace}</head><body class="{page}">{body}</body></html>"""
+<link rel="stylesheet" href="/theme.css?v=47">
+<script defer src="/site.js?v=46"></script>{workspace}{settings_js}</head><body class="{page}">{body}</body></html>"""

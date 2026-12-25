@@ -15,13 +15,14 @@ from urllib.parse import parse_qs
 from pathlib import Path
 
 from drawings import brand, document
+import account, settings_page
 import admin
 import chat
 import catalog
 import richtext, notebook
 import newton
-from lessons import render, hidden
-from access import (reset,limit_attempts,authenticate,hash_token,Download,Problem,quiz_token)
+from lessons import render
+from access import (limit_attempts,authenticate,hash_token,Download,Problem,quiz_token)
 from storage import EXERCISES_PAUSED,accounts,attach,activity,settings,get
 from variants import issue, grade
 
@@ -32,13 +33,18 @@ def cookie(name, token, seconds):
     return ("Set-Cookie", f"{name}={token}; Path=/; Max-Age={seconds}; Secure; HttpOnly; SameSite=Lax")
 
 
-
-
 # Only the explicitly named assets are publicly accessible.
-ASSETS = {"/notation.woff":"font/woff","/workspace.js":"application/javascript; charset=utf-8","/site.js":"application/javascript; charset=utf-8","/theme.css": "text/css; charset=utf-8", "/ink.woff": "font/woff"}
+ASSETS = {
+    "/settings.js": "application/javascript; charset=utf-8",
+    "/workspace.js": "application/javascript; charset=utf-8",
+    "/site.js": "application/javascript; charset=utf-8",
+    "/theme.css": "text/css; charset=utf-8",
+    "/ink.woff": "font/woff",
+    "/notation.woff": "font/woff",
+}
 
 
-def form_page(path, csrf, message=""):
+def form_page(path, csrf, message="", theme="light", notice=""):
     signup = path == "/register"
     title = "Đăng ký" if signup else "Đăng nhập"
     other = ('Đã có tài khoản? <a href="/login">Đăng nhập</a>' if signup else
@@ -47,6 +53,8 @@ def form_page(path, csrf, message=""):
     note = ('<p class="directions">Dùng 3–32 chữ cái không dấu, chữ số hoặc dấu gạch dưới '
             'cho tên đăng nhập. Mật khẩu cần ít nhất 10 ký tự.</p>' if signup else "")
     alert = f'<p class="error" role="alert">{escape(message)}</p>' if message else ""
+    if notice:
+        alert += f'<p class="flash" role="status">{escape(notice)}</p>'
     subtitle = "Tạo tài khoản học sinh" if signup else "Vật lí 10"
     minimum = ' minlength="10"' if signup else ''
     return document(title, f"""
@@ -64,27 +72,15 @@ def form_page(path, csrf, message=""):
             <button class="btn red">{title}</button>
         </form>
         <p class="switch">{other}</p>
-    </section></main>""", "account")
+    </section></main>""", "account", theme)
 
 
-def error_page(message):
+def error_page(message, theme="light"):
     return document("Thông báo", f"""
         <main class="auth"><section class="paper signin">
         {brand()}<h1>PhysicStart</h1><p role="alert">{escape(message)}</p>
-        <a class="btn" href="/">Về trang chính</a></section></main>""", "account")
+        <a class="btn" href="/">Về trang chính</a></section></main>""", "account", theme)
 
-
-def change_form(user):
-    label='Đổi mật khẩu tạm thời' if user['force_change'] else 'Đổi mật khẩu'
-    return document('Đổi mật khẩu',f"""<main class="auth"><section class="paper signin">
-        {brand()}<h2>{label}</h2>
-        <form action="/password" method="post">{hidden(csrf=user['csrf'])}
-        <label>Mật khẩu hiện tại<input type="password" name="old" required autocomplete="current-password"></label>
-        <label>Mật khẩu mới<input type="password" name="password" required minlength="10" maxlength="128" autocomplete="new-password"></label>
-        <label>Nhập lại mật khẩu mới<input type="password" name="again" required autocomplete="new-password"></label>
-        <button class="btn red">Đổi và đăng nhập lại</button></form>
-        <form action="/logout" method="post">{hidden(csrf=user['csrf'])}<button>Đăng xuất</button></form>
-        </section></main>""",'account')
 
 def reference(db,cat,user,f):
     b,i,seed,rev=[int(f[k]) for k in ('b','i','seed','rev')]
@@ -142,6 +138,9 @@ def run(db,env,path,headers):
     def value(key):
         return jar[key].value if key in jar else ''
     token_hash=hash_token(value('ps_session'))
+    # The cookie only colors signed-out pages. The account preference is authoritative.
+    theme='dark' if value('ps_theme')=='dark' else 'light'
+    env['physicstart.theme']=theme
     query=params(env.get('QUERY_STRING',''))
     posting=method=='POST'
     auth=path in ('/register','/login')
@@ -150,13 +149,24 @@ def run(db,env,path,headers):
         if env.get('HTTP_SEC_FETCH_SITE')=='cross-site':
             raise Problem('Yêu cầu khác nguồn.',403)
         size=int(env.get('CONTENT_LENGTH') or 0)
-        if size<1 or size>(2100000 if path=="/admin" else 48000 if path=="/notes" else 20000):
+        maximum={'/admin':2100000, '/notes':48000, '/avatar':530000}.get(path,20000)
+        if size<1 or size>maximum:
             raise Problem('Kích thước biểu mẫu không hợp lệ.',413)
         f=params(env['wsgi.input'].read(size).decode())
+    # Page views can create a private file or update activity. Serialize those writes
+    # with deletion before looking up the session, so stale requests cannot recreate it.
+    if posting or (path in ('/', '/admin') and value('ps_session')):
         db.execute('BEGIN IMMEDIATE')
-    user=db.execute("""SELECT users.id,name,role,force_change,csrf FROM sessions
-                      JOIN users ON users.id=sessions.user_id
+    user=db.execute("""SELECT users.id,name,role,force_change,csrf,
+                             coalesce(preferences.theme,'light') AS theme,
+                             preferences.avatar IS NOT NULL AS has_avatar
+                      FROM sessions JOIN users ON users.id=sessions.user_id
+                      LEFT JOIN preferences ON preferences.uid=users.id
                       WHERE hash=? AND expires>? AND locked=0""",(token_hash,int(time.time()))).fetchone()
+    if user:
+        env['physicstart.theme']=user['theme']
+        if not posting and path not in ('/avatar','/figure') and theme!=user['theme']:
+            headers.append(cookie('ps_theme',user['theme'],365*86400))
     cfg=settings(db)
     if auth:
         if user:
@@ -170,7 +180,11 @@ def run(db,env,path,headers):
             pre=secrets.token_hex(24)
             headers.append(cookie('ps_form',pre,3600))
         if not posting:
-            return form_page(path,pre)
+            notice={'password':'Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới.',
+                    'deleted':'Tài khoản và dữ liệu cá nhân đã được xóa.'}.get(value('ps_notice'), '') if path=='/login' else ''
+            if notice:
+                headers.append(cookie('ps_notice','',0))
+            return form_page(path,pre,theme=theme,notice=notice)
         check_csrf(pre,f.get('csrf',''))
         allowed=(limit_attempts(db,'ip:'+env.get('REMOTE_ADDR',''),100)
                  and limit_attempts(db,'name:'+f.get('name','').strip().lower()[:32],15))
@@ -181,7 +195,7 @@ def run(db,env,path,headers):
             uid=authenticate(db,path,f)
         except ValueError as exc:
             db.commit()
-            return (400,form_page(path,pre,str(exc)))
+            return (400,form_page(path,pre,str(exc),theme))
         role,force=db.execute('SELECT role,force_change FROM users WHERE id=?',(uid,)).fetchone()
         if cfg['maintenance'] and role!='admin':
             db.commit()
@@ -195,7 +209,7 @@ def run(db,env,path,headers):
         headers.extend([cookie('ps_session',token,WEEK),cookie('ps_form','',0)])
         return '/password' if force else '/'
     if not user:
-        if path in ('/admin','/chat','/figure','/notes'):
+        if path in ('/admin','/chat','/figure','/notes','/avatar'):
             raise Problem('Đăng nhập để tiếp tục.',403)
         return '/login'
     if path=='/admin' and user['role']!='admin':
@@ -210,23 +224,37 @@ def run(db,env,path,headers):
         raise Problem('Web đang bảo trì. Em quay lại sau nhé.',503)
     if path=='/password':
         if not posting:
-            return change_form(user)
-        if f['old']==f['password'] or f['again']!=f['password']:
-            raise Problem('Mật khẩu mới phải khác mật khẩu cũ và hai lần nhập phải giống nhau.')
-        if not limit_attempts(db,'pw:'+str(user['id']),10):
-            db.commit()
-            raise Problem('Thử lại sau 5 phút.',429)
+            return settings_page.temporary(user) if user['force_change'] else '/settings#password'
         try:
-            authenticate(db,'/login',dict(name=user['name'],password=f['old']))
-        except ValueError:
-            db.commit()
-            raise Problem('Mật khẩu cũ chưa đúng.') from None
-        reset(db,user['id'],f['password'],0)
-        headers.append(cookie('ps_session','',0))
+            account.change_password(db,user,f)
+        except Problem as exc:
+            page=(settings_page.temporary(user,str(exc)) if user['force_change'] else
+                  settings_page.view(db,user,cfg,{},password_error=str(exc)))
+            return exc.status,page
+        headers.extend([cookie('ps_session','',0), cookie('ps_notice','password',60)])
         return '/login'
     if user['force_change']:
-        if path in ('/chat','/notes','/figure'):raise Problem('Cần đổi mật khẩu tạm.',403)
+        if path in ('/chat','/notes','/figure','/avatar'):raise Problem('Cần đổi mật khẩu tạm.',403)
         return '/password'
+    if path=='/avatar':
+        return account.avatar(db,user['id'],f)
+    if path=='/settings':
+        if not posting:
+            return settings_page.view(db,user,cfg,query)
+        if f.get('op')=='theme':
+            account.set_theme(db,user['id'],f.get('theme'))
+            headers.append(cookie('ps_theme',f['theme'],365*86400))
+            if env.get('HTTP_ACCEPT')=='application/json':
+                return {'theme':f['theme']}
+            return '/settings?saved=theme'
+        if f.get('op')=='delete':
+            try:
+                account.erase_account(db,user,f)
+            except Problem as exc:
+                return exc.status,settings_page.view(db,user,cfg,{},delete_error=str(exc))
+            headers.extend([cookie('ps_session','',0),cookie('ps_theme','',0),cookie('ps_notice','deleted',60)])
+            return '/login'
+        raise Problem('Thao tác cài đặt không hợp lệ.')
     if path=='/figure':
         return richtext.image(db,user,cfg,query.get('id',''))
     if path=='/notes':
@@ -279,7 +307,7 @@ def application(environ,start_response):
     method=environ['REQUEST_METHOD']
     headers=[('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),
              ('X-Frame-Options','DENY'),('Referrer-Policy','same-origin'),
-             ('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'")]
+             ('Content-Security-Policy',"default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'")]
     def send(status,data,mime='text/html; charset=utf-8'):
         if isinstance(data,dict):
             data=json.dumps(data,ensure_ascii=False)
@@ -295,7 +323,8 @@ def application(environ,start_response):
         start_response(f'{status} {HTTPStatus(status).phrase}',headers+[('Content-Type',mime),('Content-Length',str(length))])
         return body
     def fail(code,text):
-        return send(code,dict(error=text) if path in ('/chat','/notes') else error_page(text))
+        api=path in ('/chat','/notes','/avatar') or (path=='/settings' and environ.get('HTTP_ACCEPT')=='application/json')
+        return send(code,dict(error=text) if api else error_page(text,environ.get('physicstart.theme')))
     if path in ASSETS and method in ('GET','HEAD'):
         try:
             content=Path(__file__).with_name(path[1:]).read_bytes()
@@ -303,7 +332,7 @@ def application(environ,start_response):
             return fail(404,'Thiếu tệp giao diện.')
         headers[0]=('Cache-Control','public, max-age=86400')
         return send(200,content,ASSETS[path])
-    if path not in ('/','/admin','/password','/register','/login','/logout','/chat','/notes','/figure'):
+    if path not in ('/','/admin','/settings','/avatar','/password','/register','/login','/logout','/chat','/notes','/figure'):
         return fail(404,'Không tìm thấy trang.')
     if method not in ('GET','POST') or method!='POST' and path in ('/logout','/chat','/notes') or method=='POST' and path=='/figure':
         return fail(405,'Phương thức không phù hợp.')

@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 from catalog import KINDS,CODE,version,question_code
 from access import quiz_token,Problem
 from variants import norm,issue
-from drawings import icon, brand, document
+from drawings import icon, brand, document, account_link
 from storage import get,FEATURES,EXERCISES_PAUSED
 
 NAV={'home':'Trang chủ',**FEATURES}
@@ -38,13 +38,13 @@ def summary(cat,b):
 
 
 def header(page,user,cfg):
-    username,csrf=user['name'],user['csrf']
+    csrf=user['csrf']
     active = {'lesson': 'roadmap', 'q': 'practice', 'result': 'practice'}.get(page, page)
     menu = []
     for key, text in NAV.items():
         if not cfg.get(key,1):
             continue
-        if page == 'home' and key not in ('home', 'theory', 'find'):
+        if page in ('home','settings') and key not in ('home', 'theory', 'find'):
             continue
         current = ' aria-current="page"' if key == active else ''
         menu.append(f'<a href="{url(key)}"{current}>{text}</a>')
@@ -54,8 +54,7 @@ def header(page,user,cfg):
     <header class="topbar">
         <a class="wordmark" href="/" aria-label="PhysicStart, trang chủ">{brand()}PhysicStart</a>
         <nav aria-label="Điều hướng chính">{''.join(menu)}</nav>
-        <div class="profile"><a class="who" href="/password" title="Đổi mật khẩu"><b>{h(username)}</b><small>Đổi mật khẩu</small></a>
-        {icon('planet')}
+        <div class="profile">{account_link(user, page == 'settings')}
         <form method="post" action="/logout">{hidden(csrf=csrf)}
             <button class="btn small">Đăng xuất</button>
         </form></div>
@@ -371,13 +370,13 @@ def render(db,a,user,cat,cfg):
     if page=='theory':
         from theory import view
         name,content=view(a,cfg,db,user)
-        return document(name,header(page,user,cfg)+f'<main class="wrap">{content}</main>',page)
+        return document(name,header(page,user,cfg)+f'<main class="wrap">{content}</main>',page,user['theme'])
     if EXERCISES_PAUSED and page in ('roadmap','practice','lesson','q','result','find'):
         key={'lesson':'roadmap','q':'practice','result':'practice'}.get(page,page)
         content=heading(NAV[key])+f"""<section class="paper notes">
             <h2>Nội dung đang cập nhật</h2>
             {link('home','Về trang chủ')}</section>"""
-        return document(NAV[key],header(key,user,cfg)+f'<main class="wrap">{content}</main>',key)
+        return document(NAV[key],header(key,user,cfg)+f'<main class="wrap">{content}</main>',key,user['theme'])
     b=int(a.get('b',1))
     if page in ('home','find','practice','roadmap','lesson'):
         rows=db.execute('SELECT b,i,ok FROM log WHERE id IN (SELECT max(id) FROM log GROUP BY b,i)')
@@ -400,4 +399,4 @@ def render(db,a,user,cat,cfg):
     else:
         raise Problem('Không tìm thấy trang.',404)
     name=cat.title(b) if page=='lesson' else {'q':'Luyện tập','result':'Lời giải'}.get(page,NAV.get(page))
-    return document(name,header(page,user,cfg)+f'<main class="wrap">{content}</main>',page)
+    return document(name,header(page,user,cfg)+f'<main class="wrap">{content}</main>',page,user['theme'])
