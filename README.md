@@ -1,8 +1,8 @@
-# PhysicStart Web v5.0
+# PhysicStart Web v5.2
 
-Ứng dụng WSGI thuần Python 3.10 trở lên, cơ sở dữ liệu SQLite. Không cần cài thêm thư viện chạy web. Đọc hai tài liệu HTML đi kèm gói phát hành trước khi nâng cấp.
+Ứng dụng WSGI thuần Python 3.10 trở lên, cơ sở dữ liệu SQLite. Không cần cài thêm thư viện chạy web. Đọc tài liệu HTML đi kèm gói phát hành trước khi nâng cấp.
 
-## Từ v4.7
+## Từ v5.0
 
 1. Ghi lại commit, phiên bản Python, đường dẫn WSGI và giá trị PHYSICSTART_DATA đang dùng. Trong Quản trị → Sao lưu, tải bản sao về máy và giữ kín.
 2. Giải nén gói Update vào thư mục gốc của repository, giữ nguyên các thư mục con. Đưa thay đổi lên nhánh triển khai. Không đưa bất kỳ tệp tài khoản, bản sao lưu hay OAuth nào vào Git. Không có tệp phải xóa.
@@ -12,9 +12,16 @@
 cd /home/PhysicStart/physicstart-web && git pull --ff-only
 ~~~
 
-Bảng hệ thống nâng cấp tự động khi ứng dụng truy cập SQLite. Tệp học sinh được bổ sung cấu trúc khi truy cập lần đầu. Giữ nguyên thư mục dữ liệu bên ngoài thư mục mã nguồn. Phục hồi v4.7 cần bản sao dữ liệu trước nâng cấp cùng mã nguồn tương ứng.
+Bảng hệ thống nâng cấp tự động khi ứng dụng truy cập SQLite. Tệp học sinh được bổ sung cấu trúc khi truy cập lần đầu. Giữ nguyên thư mục dữ liệu bên ngoài thư mục mã nguồn. Phục hồi v5.0 cần bản sao dữ liệu trước nâng cấp cùng mã nguồn tương ứng.
 
-## Cấu trúc v5.0
+## Cấu trúc v5.2
+
+- kit.py, kit.js, kit.css quản lý năm công cụ, quyền sử dụng, bản nháp, điều hướng và đồng bộ. Mỗi tài liệu, thẻ hay bộ thẻ có phiên bản độc lập trong bảng riêng toolbox. Máy chủ kiểm tra phiên, CSRF và hạn mức trước khi ghi.
+- math52.js nhận biểu thức số. calc.js và graph.js dùng chung bộ phân tích này. unitdata.js cung cấp nhóm đơn vị cho units.js. pad.js vẽ và xuất PDF. flash.js tính lịch theo UTC+7. Hai mô-đun dùng CSV chung là flash.js và graph.js. Bộ nhập bài tập vẫn độc lập.
+- health.py thu số đo trên từng tiến trình. Quản trị → Tình trạng hệ thống hiển thị thống kê. Mỗi lần Reload làm mới số đo tạm. Cấu hình đặt hạn mức chung và bật từng công cụ.
+- Giữ nguyên Gmail Production. Cập nhật này không cần cấp quyền lại. Để phục hồi an toàn, dùng cả bản mã và bản SQLite cùng thời điểm.
+- Cập nhật số phiên bản tài nguyên ở cả kit.js, tools-offline.html và bộ nhớ đệm trong sw.js khi phát hành bản mới.
+
 
 - upgrade.py quản lý thay đổi bổ sung cho dữ liệu cũ. Mốc hệ thống release5 và bảng riêng upgrade5 ngăn chạy lặp. user_version 4 tiếp tục dùng cho phần khởi tạo cũ.
 - hub.py quản lý hồ sơ, tiến độ, lịch sử, cài đặt và xuất dữ liệu.
@@ -29,10 +36,15 @@ Bảng hệ thống nâng cấp tự động khi ứng dụng truy cập SQLite.
 ~~~bash
 python3 -B -m unittest discover -s tests -v
 python3 -B tests/upgrade50.py /duong/dan/ma-nguon-v4.7
+python3 -B tests/upgrade52.py /duong/dan/ma-nguon-v5.0
+python3 -B tests/bench52.py
 node tests/test_map.cjs
+node tests/math52.cjs
+node tests/graph52.cjs
+node tests/flash52.cjs
 ~~~
 
-Node chỉ dùng khi kiểm thử JavaScript trên máy phát triển. Mọi bài kiểm thử tích hợp dùng thư mục tạm. Không chạy thử gửi Gmail từ mã kiểm thử. Các bước cấp quyền thật nằm trong Huong-dan-Gmail-API.html.
+Node chỉ dùng khi kiểm thử JavaScript trên máy phát triển. Mọi bài kiểm thử tích hợp dùng thư mục tạm. Không chạy thử gửi Gmail từ mã kiểm thử. Giữ nguyên cấu hình gửi thư ngoài thư mục ứng dụng.
 
 ## Cài đặt cá nhân
 
@@ -43,9 +55,9 @@ Node chỉ dùng khi kiểm thử JavaScript trên máy phát triển. Mọi bà
 
 ## Phạm vi xóa và sao lưu
 
-Yêu cầu xóa chỉ áp dụng cho tài khoản đang đăng nhập. Tài khoản, ảnh, tùy chọn, phiên đăng nhập, ghi chú, lượt làm bài, lịch sử trò chuyện và hoạt động riêng sẽ bị xóa khỏi hệ thống đang chạy. Tên tài khoản trong nhật ký quản trị được ẩn. Tài liệu chung, số liệu tổng hợp không gắn danh tính và tài khoản khác được giữ lại. Đăng ký lại cùng tên sẽ tạo hồ sơ trống.
+Yêu cầu xóa chỉ áp dụng cho tài khoản đang đăng nhập. Tài khoản, ảnh, tùy chọn, phiên đăng nhập, ghi chú, dữ liệu công cụ, lượt làm bài, lịch sử trò chuyện và hoạt động riêng sẽ bị xóa khỏi hệ thống đang chạy. Tên tài khoản trong nhật ký quản trị được ẩn. Tài liệu chung, số liệu tổng hợp không gắn danh tính và tài khoản khác được giữ lại. Đăng ký lại cùng tên sẽ tạo hồ sơ trống.
 
-Không thể hoàn tác bằng giao diện. Các bản sao lưu đã tải xuống trước đó vẫn có thể chứa dữ liệu cũ. Bảo quản chúng riêng tư. Phục hồi một bản sao cũ có thể đưa trở lại cả tài khoản đã xóa và làm mất thay đổi sau thời điểm sao lưu. Khi cần quay lại mã v4.6, sao lưu hiện trạng rồi đưa mã về commit đã ghi và Reload. Không cần xóa bảng preferences.
+Không thể hoàn tác bằng giao diện. Các bản sao lưu đã tải xuống trước đó vẫn có thể chứa dữ liệu cũ. Bảo quản chúng riêng tư. Phục hồi một bản sao cũ có thể đưa trở lại cả tài khoản đã xóa và làm mất thay đổi sau thời điểm sao lưu. Khi cần quay lại v5.0, sao lưu hiện trạng và xem phần khôi phục trong hướng dẫn HTML.
 
 ## Hướng dẫn cho Admin
 

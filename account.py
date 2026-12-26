@@ -103,7 +103,7 @@ def erase_account(db, user, fields):
             db.execute("""UPDATE scores SET n=max(0,n-?),correct=max(0,correct-?)
                           WHERE b=? AND i=?""", (total, correct, b, i))
             db.execute('DELETE FROM scores WHERE b=? AND i=? AND n=0', (b, i))
-        for table in ('log', 'chat', 'conversation', 'margin','track','queries','visits','threads','folders'):
+        for table in ('log', 'chat', 'conversation', 'margin','track','queries','visits','threads','folders','toolbox'):
             if db.execute("SELECT 1 FROM pupil.sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
                 db.execute('DELETE FROM pupil.'+table)
     db.execute("DELETE FROM figlinks WHERE owner LIKE ?",(f'autosave:{uid}:%',))

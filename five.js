@@ -19,7 +19,12 @@ media.addListener(()=>{if(pref.auto)setMode5('auto')});
 root.classList.toggle('reduce5',!!pref.reduce);
 const offline=make('aside','offline5','Bạn đang ngoại tuyến. Chưa thể đồng bộ thay đổi.');
 document.body.append(offline);
-function network(){offline.hidden=navigator.onLine}
+const connection=make('span','net51','');
+$('#foot5')?.append(connection);
+function network(){
+  offline.hidden=navigator.onLine;
+  connection.textContent=navigator.onLine?' · Trực tuyến':' · Ngoại tuyến';
+}
 window.addEventListener('online',network);window.addEventListener('offline',network);network();
 all('input[type=password]').forEach(input=>{
   if(!input.parentElement.querySelector('.reveal')||input.parentElement.querySelector('.reveal').hidden&&!$('#appearance')){
@@ -46,14 +51,34 @@ const post=async(op,fields={},quiet=false,url='/api')=>{
   }catch(e){if(!quiet)toast(r?e.message:'Chưa kết nối được máy chủ.',true);return null}
 };
 window.PS={pref,args,post,make,toast,$,all};
+// Delete drafts belonging to an earlier login in this tab. Never put credentials in storage.
+try{
+  for(const k of Object.keys(sessionStorage)){
+    if(k.startsWith('ps52.')&&((pref.personal&&!k.startsWith('ps52.'+pref.personal+'.'))||['/login','/register','/forgot'].includes(location.pathname)))sessionStorage.removeItem(k);
+  }
+}catch{}
+// The browser shares a session cookie across tabs. Clear stale views on a login change.
+if(pref.csrf||location.pathname==='/login'){
+  const marker=pref.personal||'out';
+  try{
+    localStorage.setItem('ps-login52',marker);
+    if(pref.csrf)window.addEventListener('storage',event=>{
+      if(event.key!=='ps-login52'||!event.newValue||event.newValue===marker)return;
+      document.body.replaceChildren ? document.body.replaceChildren(make('p','','Phiên đăng nhập đã đổi.')) : document.body.textContent='Phiên đăng nhập đã đổi.';
+      location.replace('/');
+    });
+  }catch{}
+}
 if(!pref.csrf)return;
 for(const form of all('form[data-op]')){
   form.addEventListener('submit',async e=>{
     e.preventDefault();
     let fields=Object.fromEntries(new FormData(form)),btn=form.querySelector('button:not([type=button])');
+    if(form.dataset.sending)return;
+    form.dataset.sending='1';
     if(btn)btn.disabled=true;
     const result=await post(form.dataset.op,fields);
-    if(btn)btn.disabled=false;
+    if(!result){delete form.dataset.sending;if(btn)btn.disabled=false}
     if(result){form.dataset.dirty='';toast(result.message||'Đã lưu thay đổi.');setTimeout(()=>location.assign(result.goto||location.href.split('#')[0]),420)}
   });
 }
@@ -62,7 +87,14 @@ document.addEventListener('input',e=>{
   if(form)form.dataset.dirty='1';
 });
 window.addEventListener('beforeunload',e=>{if($('form[data-dirty="1"]')){e.preventDefault();e.returnValue=''}});
-document.addEventListener('submit',e=>{if(!e.defaultPrevented)e.target.dataset.dirty=''});
+document.addEventListener('submit',e=>{
+  const f=e.target;
+  if(e.defaultPrevented||f.method!=='post'||e.submitter?.value==='backup'||e.submitter?.name==='download')return;
+  if(!navigator.onLine||f.dataset.sending){
+    e.preventDefault();if(!navigator.onLine)toast('Hãy kết nối mạng rồi gửi lại. Nội dung vẫn ở đây.',true);return;
+  }
+  queueMicrotask(()=>{if(!e.defaultPrevented){f.dataset.dirty='';f.dataset.sending='1';setTimeout(()=>delete f.dataset.sending,12000)}});
+});
 document.addEventListener('click',async e=>{
   let b=e.target.closest('button[data-clear],button[data-visit],button[data-revoke]');
   if(!b)return;

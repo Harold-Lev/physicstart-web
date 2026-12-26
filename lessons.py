@@ -12,7 +12,7 @@ from variants import norm,issue
 from drawings import icon, brand, document, account_link
 from storage import get,FEATURES,EXERCISES_PAUSED
 
-NAV={'home':'Trang chủ',**FEATURES,'book':'Sổ tay của tôi','feedback':'Góp ý'}
+NAV={'home':'Trang chủ',**FEATURES,'tools':'Công cụ học tập','book':'Sổ tay của tôi','feedback':'Góp ý'}
 
 def url(p, **kw):
     return '/?' + h(urlencode(dict(p=p, **kw)))
@@ -95,8 +95,9 @@ def feature(p, art, label, chip, color, description, note):
 
 def home(latest,cat,cfg,db,user):
     import hub
-    formats = ''.join(f'<a href="{url("practice",kind=k)}">{v}</a>' for k, v in KINDS.items())
-    out=hub.welcome(db,user)+heading('Góc học tập')
+
+    import kit
+    out=hub.welcome(db,user)+kit.due(db,cfg)+heading('Góc học tập')
     for kind,label in [('notice','Thông báo'),('update','Lịch sử cập nhật')]:
         posts=[x for x in cat.posts if x['kind']==kind]
         if posts:
@@ -106,12 +107,6 @@ def home(latest,cat,cfg,db,user):
     if not any(cfg[k] for k in FEATURES):
         out+='<p class="paper empty">Các mục học đang tạm đóng.</p>'
     cards=[
-        feature('roadmap', 'book', 'Xem lộ trình', f'{len(cat.bank)} bài học', 'blue',
-                'Chương I · Mở đầu · Vật lí 10, Kết nối tri thức với cuộc sống.',
-                bar(len(latest), cat.total)),
-        feature('practice', 'practice', 'Vào luyện tập', f'{cat.total} câu hỏi', 'gold',
-                'Chọn dạng câu hỏi và xem lời giải sau mỗi lần trả lời.',
-                f'<div class="inline-links">{formats}</div>'),
         feature('lab', 'lab', 'Vào thí nghiệm', 'Bài 3', 'mint',
                 'Đo chiều dài một vật và ước lượng sai số của phép đo.',
                 '<div class="fine">3 lần đo · Sai số dụng cụ 0,05 cm</div>'),
@@ -119,14 +114,11 @@ def home(latest,cat,cfg,db,user):
                 'Đặt câu hỏi về phần kiến thức em chưa hiểu.',
                 '<div class="fine">Gợi ý theo từng bài trong sách giáo khoa</div>'),
     ]
-    if EXERCISES_PAUSED:
-        cards[:2]=[
-            feature('roadmap','book','Xem lộ trình','Đang cập nhật','blue','Khám phá các bài học Vật lí 10 theo từng chương.',''),
-            feature('practice','practice','Vào luyện tập','Đang cập nhật','gold','Ôn lại kiến thức qua các dạng bài tập.','')]
     cards.insert(0,feature('theory','bulb','Xem lý thuyết','Lớp 10–12','gold',
         'Theo từng chương, kèm công thức, sơ đồ tư duy và ghi chú riêng.',''))
-    main=[cards[i] for i,k in [(0,'theory'),(4,'tutor'),(3,'lab')] if cfg[k]]
+    main=[cards[i] for i,k in [(0,'theory'),(2,'tutor'),(1,'lab')] if cfg[k]]
     main.insert(1,feature('book','book','Mở sổ tay','Cá nhân','blue','Tìm lại ghi chú, đoạn đánh dấu và nội dung đã lưu.',''))
+    if kit.enabled(cfg):main.insert(1,feature('tools','atom','Mở công cụ','Tự học','mint','Máy tính, đổi đơn vị, vẽ đồ thị, giấy nháp và thẻ ghi nhớ.',''))
     paused=' · '.join(link(k,NAV[k]+' · Đang cập nhật','small') for k in ('roadmap','practice') if cfg[k])
     return out+'<div class="stack">'+''.join(main)+'</div><div class="line5">'+paused+'</div>'+hub.history(db)
 
@@ -396,7 +388,7 @@ def render(db,a,user,cat,cfg):
         return document(NAV[key],header(key,user,cfg)+f'<main class="wrap">{content}</main>',key,user['theme'])
     b=int(a.get('b',1))
     if page in ('home','find','practice','roadmap','lesson'):
-        rows=db.execute('SELECT b,i,ok FROM log WHERE id IN (SELECT max(id) FROM log GROUP BY b,i)')
+        rows=[] if page=='home' else db.execute('SELECT b,i,ok FROM log WHERE id IN (SELECT max(id) FROM log GROUP BY b,i)')
         latest={(n,i):ok for n,i,ok in rows if cat.has(n,i)}
         if page=='home':
             content=home(latest,cat,cfg,db,user)

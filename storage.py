@@ -20,7 +20,9 @@ SOLVERS = {'measure':'Xử lý dãy số đo và sai số dụng cụ',
 LIMITS = {'rpm':('Tin mỗi phút',10,1,60), 'history':('Số tin mỗi lượt (số chẵn, hiển thị tối đa 80)',100,2,400),
           'length':('Ký tự mỗi tin',600,60,2000), 'audit':('Số dòng nhật ký',500,20,5000),
           'unknown':('Số câu cần bổ sung',100,10,1000), 'warning':('Cảnh báo dung lượng (%)',80,1,100)}
-DEFAULTS = dict({k:1 for k in [*FEATURES,*SOLVERS]}, maintenance=0, **{k:v[1] for k,v in LIMITS.items()})
+TOOLS={'calc':'Máy tính khoa học','units':'Chuyển đổi đơn vị','graph':'Vẽ đồ thị','pad':'Giấy nháp điện tử','flash':'Flashcard'}
+LIMITS['tool_kb']=('KiB công cụ mỗi tài khoản',2048,64,16384)
+DEFAULTS = dict({k:1 for k in [*FEATURES,*SOLVERS,*TOOLS]}, maintenance=0, **{k:v[1] for k,v in LIMITS.items()})
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT UNIQUE NOT NULL,salt BLOB,digest BLOB);
 CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,user_id INTEGER NOT NULL,csrf TEXT,expires INTEGER);
@@ -108,7 +110,10 @@ def attach(db,uid):
         progress(uid).close()
         db.execute('ATTACH DATABASE ? AS pupil',(str(student_path(uid)),))
     import upgrade
-    upgrade.pupil(db)
+    if not db.execute("SELECT 1 FROM pupil.sqlite_master WHERE name='toolbox'").fetchone():
+        upgrade.pupil(db)
+        upgrade.private_index(db)
+        upgrade.tools(db)
 
 def get(db,key,default=None):
     row=db.execute("SELECT v FROM config WHERE k=?",(key,)).fetchone()
@@ -207,6 +212,7 @@ def accounts():
                 CHECK(theme IN ('light','dark')), avatar BLOB)""")
         import upgrade
         upgrade.system(db)
+        upgrade.performance(db)
         return db
     except Exception:
         db.close()

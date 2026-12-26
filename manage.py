@@ -42,6 +42,13 @@ def backup(target):
                     raise ValueError('Kiểm tra SQLite không đạt.')
             z.write(tmp,path.name)
             tmp.unlink()
+    import json
+    from storage import put,now
+    if hasattr(target,'flush'):target.flush()
+    length=target.tell() if hasattr(target,'tell') else Path(target).stat().st_size
+    with closing(connect(data_dir()/'accounts.sqlite3')) as record,record:
+        if record.execute("SELECT 1 FROM sqlite_master WHERE name='config'").fetchone():
+            put(record,'last_backup',json.dumps([now(),length]))
 
 def restore(source,folder):
     folder=Path(folder).expanduser()

@@ -1,5 +1,6 @@
 """Server-side management views. No permission decision relies on navigation visibility."""
 import datetime as dt
+import os
 import json
 import sqlite3
 import tempfile
@@ -15,14 +16,14 @@ from access import Download,Problem,reset,authenticate
 from catalog import (KINDS,FAMILIES,FIELDS,STATES,save,parse,raw_fields,invalidate,
                      dumps,current,question_code)
 from drawings import brand,document,icon,account_link
-from storage import (settings,put,get,student_path,FEATURES,SOLVERS,LIMITS,
+from storage import (settings,put,get,student_path,FEATURES,SOLVERS,TOOLS,LIMITS,
                      TZ,today,audit,trim)
 from variants import norm,issue,parameters
 
 TABS={'overview':'Tổng quan','theory':'Lý thuyết','lesson':'Bài học luyện tập','question':'Câu hỏi','csv':'Nhập và xuất CSV',
       'users':'Tài khoản','knowledge':'Gia sư Newton','unknown':'Câu cần bổ sung',
       'formulas':'Công thức','post':'Bảng tin','settings':'Cấu hình','audit':'Nhật ký','backup':'Sao lưu'}
-TABS.update(analytics='Thống kê',support='Góp ý và báo lỗi',mail='Dịch vụ email',helpdesk='Giới thiệu và FAQ')
+TABS.update(health='Tình trạng hệ thống',analytics='Thống kê',support='Góp ý và báo lỗi',mail='Dịch vụ email',helpdesk='Giới thiệu và FAQ')
 PAGE=15
 TEXT={'draft':'Lưu nháp','publish':'Xuất bản','hide':'Ẩn','restore':'Khôi phục',
       'delete':'Xóa mềm','lock':'Khóa','unlock':'Mở khóa','reset':'Đặt lại mật khẩu',
@@ -102,7 +103,7 @@ def report(db):
             +' / '+str(scalar("SELECT count(*) FROM items WHERE family='question' AND state!='deleted'"))),
            ('Dữ liệu SQLite',f'{used:.2f} MiB')]
     out='<div class="metrics">'+''.join(f'<div class="paper"><small>{k}</small><strong>{v}</strong></div>' for k,v in cards)+'</div>'
-    if used>=512*settings(db)['warning']/100:
+    if used>=max(1,int(os.environ.get('PHYSICSTART_QUOTA_MB',512)))*settings(db)['warning']/100:
         out+='<p class="error">Dung lượng dữ liệu cao. Hãy sao lưu và kiểm tra hạn mức tài khoản.</p>'
     days=[(date-dt.timedelta(days=i)).isoformat() for i in reversed(range(14))]
     data={d:(n,q,m) for d,n,q,m in db.execute('''SELECT day,count(*),sum(attempts),sum(messages)
@@ -304,6 +305,9 @@ def configuration(db,user):
     out+='<h3>Phép tính tự động của Newton</h3><p>Công tắc áp dụng cho đề tự nhập. Lời giải có sẵn của câu đã xuất bản vẫn được giữ.</p>'
     for k,label in SOLVERS.items():
         out+=f'<label><input type="checkbox" name="{k}" value="1" {"checked" if cfg[k] else ""}> {label}</label>'
+    out+='<h3>Công cụ học tập</h3>'
+    for k,label in TOOLS.items():
+        out+=f'<label><input type="checkbox" name="{k}" value="1" {"checked" if cfg[k] else ""}> {label}</label>'
     out+='<h3>Giới hạn</h3>'
     for k,(label,default,low,high) in LIMITS.items():
         out+=f'<label>{label} ({low}–{high})<input type="number" name="{k}" required min="{low}" max="{high}" value="{cfg[k]}"></label>'
@@ -384,7 +388,7 @@ def change(db,user,fields):
                 raise Problem('Cần giữ ít nhất một quản trị viên đang hoạt động.',409) from None
             db.execute('DELETE FROM sessions WHERE user_id=?',(uid,))
     elif tab=='settings' and op=='settings':
-        cfg={k:int(f.get(k)=='1') for k in [*FEATURES,*SOLVERS,'maintenance']}
+        cfg={k:int(f.get(k)=='1') for k in [*FEATURES,*SOLVERS,*TOOLS,'maintenance']}
         for k,(label,_,lo,hi) in LIMITS.items():
             cfg[k]=int(f[k])
             if not lo<=cfg[k]<=hi or (k=='history' and cfg[k]%2):
@@ -411,6 +415,10 @@ def handle(db,user,a,fields):
     if tab not in TABS:
         raise Problem('Không có mục này.',404)
     import dashboard,support,editions
+    if tab=='health':
+        import health
+        if fields is not None:return health.test_mail(db,a)
+        return display(db,user,a,health.page(db,user,a))
     if fields is not None:
         if tab in ('support','helpdesk'):return support.handle(db,user,a)
         if tab=='theory' or tab in FAMILIES:

@@ -272,6 +272,7 @@
   function definition(term){
     const d=modal(term.textContent);
     d.body.append($('p','meaning-text',term.dataset.meaning));
+    if(window.PS?.pref.tools?.flash)d.actions.append(btn('Tạo flashcard','Tạo flashcard',()=>{d.close();window.K.card(term.textContent.trim(),term.dataset.meaning)},'btn small'));
     d.actions.append(btn('Đóng giải nghĩa','Đã hiểu',d.close,'btn small'));
     d.show();
   }
@@ -365,6 +366,7 @@
         if(item.start<0)row.append($('p','fine','Đoạn gốc đã thay đổi. Ghi chú vẫn được giữ ở đây.'));
         else row.append(btn('Tới đoạn đã chọn','Tới đoạn',()=>locate(item),'note-link'));
         row.append(btn('Sửa ghi chú hoặc màu','Sửa',()=>editNote(item),'note-link'));
+        if(window.PS?.pref.tools?.flash)row.append(btn('Tạo flashcard','Tạo flashcard',()=>window.K.card(item.note?item.quote:'',item.note||item.quote),'note-link'));
         list.append(row);
       }
     }
@@ -457,6 +459,7 @@
       if(selection){const r=await PS.post('star',{source:'clip/'+data.grade+'/'+data.num+'/'+selection.start,quote:selection.quote,keep:1});
       if(r){PS.toast('Đã lưu vào sổ tay.');clear()}}
     }));
+    if(window.PS?.pref.tools?.flash)floats.append(btn('Tạo flashcard','Tạo flashcard',()=>{if(selection){window.K.card('',selection.quote);clear()}}));
     if(document.getElementById('mini5'))floats.append(btn('Hỏi Newton','Hỏi Newton',()=>{if(selection){PS.ask(selection.quote);clear()}}));
     floats.append(btn('Thêm ghi chú riêng','+ Ghi chú',()=>{
       if(selection)editNote(selection);

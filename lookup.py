@@ -6,7 +6,7 @@ from storage import get,now
 from variants import norm
 from hub import panel,select,pager,count
 import journal,texts,theory,mindmap,terms
-TYPES={'lesson':'Bài học và chương','text':'Lý thuyết','formula':'Công thức','term':'Thuật ngữ','map':'Sơ đồ tư duy','note':'Ghi chú','saved':'Đã lưu'}
+TYPES={'tool':'Công cụ học tập','lesson':'Bài học và chương','text':'Lý thuyết','formula':'Công thức','term':'Thuật ngữ','map':'Sơ đồ tư duy','note':'Ghi chú','saved':'Đã lưu'}
 cache={}
 lock=threading.Lock()
 def words(s):
@@ -15,7 +15,7 @@ def build(db):
     rows=[];idx={};suggest=set(terms.WORDS)
     def add(g,k,title,content,url):
         i=len(rows)
-        rows.append((g,k,title,content,url))
+        rows.append(((g,k,title,content,url),norm(content)))
         for token in set(words(content)):idx.setdefault(token,set()).add(i)
     for g in (10,11,12):
         for i,ch in enumerate(texts.chapters(g),1):
@@ -52,6 +52,8 @@ def snippet(text,tokens):
     return ('…' if j else '')+''.join('<mark>'+h(x)+'</mark>' if i in found else h(x) for i,x in enumerate(bits[j:j+80],j))+('…' if len(bits)>j+80 else '')
 def search(db,a,cfg):
     q=' '.join(a.get('s','').split())[:100];g=int(a.get('grade') or 0);k=a.get('type')
+    if q:db.execute('INSERT OR REPLACE INTO queries VALUES(?,?)',(q,now()))
+    db.commit()
     rows,idx,suggestions=index(db) if cfg['theory'] else ([],{},[])
     recent=list(db.execute('SELECT term FROM queries ORDER BY stamp DESC,rowid DESC LIMIT 8'))
     hints=''.join('<option value="'+h(x)+'">' for x in suggestions)
@@ -60,7 +62,7 @@ def search(db,a,cfg):
      {select('type',{'':'Mọi nội dung',**TYPES},k)}<button class="btn red">Tìm kiếm</button></form>
      <div class="line5">"""+' '.join(f'<a href="/?p=find&amp;{urlencode(dict(s=t))}">{h(t)}</a>' for t, in recent)+('<button class="plain" data-clear="queries">Xóa lịch sử tìm kiếm</button>' if recent else '')+'</div>')
     if not q:return out
-    db.execute('INSERT OR REPLACE INTO queries VALUES(?,?)',(q,now()))
+    phrase=norm(q)
     tokens=words(q)[:15];results=[];matches=set();possible=None
     if cfg['tutor']:out+=f'<a class="btn" href="/?p=tutor&amp;{urlencode(dict(ask=q))}">Hỏi Newton về “{h(q)}”</a>'
     for word in tokens:
@@ -68,20 +70,26 @@ def search(db,a,cfg):
         part=set()
         for w in candidates:part.update(idx[w]);matches.add(w)
         possible=part if possible is None else possible & part
-    def include(row):
+    def include(row,plain=None):
         grade,kind,title,content,url=row
         if (g and grade!=g) or (k and k!=kind):return
-        results.append((list(TYPES).index(kind),norm(q) not in norm(content),len(content),row))
-    for i in sorted(possible or []):include(rows[i])
+        results.append((list(TYPES).index(kind),phrase not in (plain if plain is not None else norm(content)),len(content),row))
+    import kit
+    for key,name in kit.enabled(cfg).items():
+        text='Công cụ học tập '+name+' '+kit.DETAILS[key][0]+' '+dict(calc='calculator',flash='thẻ ghi nhớ flashcard',pad='vẽ hình',units='SI',graph='hàm số đồ thị')[key]
+        if tokens and all(x in norm(text) for x in tokens):include((g,'tool',name,text,'/?p=tools&tool='+key))
+    for i in sorted(possible or []):include(*rows[i])
     if k in ('note','saved','',None):
         for row in db.execute('SELECT * FROM margin WHERE removed=0'):
             text=row['quote']+' '+row['note']
-            if tokens and all(x in norm(text).split() or len(x)>3 and difflib.get_close_matches(x,norm(text).split(),1,.78) for x in tokens):
+            source_tokens=norm(text).split()
+            if tokens and all(x in source_tokens or len(x)>3 and difflib.get_close_matches(x,source_tokens,1,.78) for x in tokens):
                 include((row['grade'],'saved' if row['source'] else 'note',journal.KINDS[row['kind']],text,journal.source(row)))
     if 'pg' not in a:
         # Only exact matches to a curated, shipped physics vocabulary can reach analytics.
         safe={norm(x):x for x in [*terms.WORDS,*(v[1] for v in theory.BOOK.values()),'công thức','điện trường','sóng','quang học','gia tốc','lực','vận tốc','sơ đồ tư duy']}
-        if norm(q) in safe:count(db,'Tìm kiếm' if possible else 'Không tìm thấy',safe[norm(q)])
+        if phrase in safe:
+            count(db,'Tìm kiếm' if possible else 'Không tìm thấy',safe[phrase]);db.commit()
     if not results:return out+panel('Chưa có kết quả. Thử rút ngắn từ khóa hoặc bỏ bộ lọc.')
     start=20*(max(1,int(a.get('pg',1)))-1);group=None
     out+=f'<p>{len(results)} kết quả</p>'

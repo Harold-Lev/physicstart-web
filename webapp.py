@@ -16,7 +16,7 @@ from pathlib import Path
 
 from drawings import brand, document
 import account, settings_page, recovery, mailer
-import admin, hub
+import admin, hub, health
 import chat
 import catalog
 import richtext, notebook
@@ -48,6 +48,10 @@ ASSETS = {
     "/notation.woff": "font/woff",
 }
 
+
+ASSETS.update({'/'+k+'.js':'application/javascript; charset=utf-8' for k in
+               ('kit','math52','calc','units','unitdata','graph','pad','flash','csv52')})
+ASSETS.update({'/kit.css':'text/css; charset=utf-8','/tools-offline.html':'text/html; charset=utf-8'})
 
 def form_page(path, csrf, message="", theme="light", notice=""):
     signup = path == "/register"
@@ -157,7 +161,7 @@ def run(db,env,path,headers):
         if env.get('HTTP_SEC_FETCH_SITE')=='cross-site':
             raise Problem('Yêu cầu khác nguồn.',403)
         size=int(env.get('CONTENT_LENGTH') or 0)
-        maximum={'/admin':2100000, '/api':80000, '/notes':48000, '/avatar':530000}.get(path,20000)
+        maximum={'/admin':2100000, '/tools-data':3300000, '/api':80000, '/notes':48000, '/avatar':530000}.get(path,20000)
         if size<1 or size>maximum:
             raise Problem('Kích thước biểu mẫu không hợp lệ.',413)
         f=params(env['wsgi.input'].read(size).decode())
@@ -177,6 +181,7 @@ def run(db,env,path,headers):
         if not posting and path not in ('/avatar','/figure') and theme!=user['theme']:
             headers.append(cookie('ps_theme',user['theme'],365*86400))
     cfg=settings(db)
+    env["ps.cfg"]=cfg
     if path=='/forgot' and user:return '/settings#email'
     if auth:
         if user:
@@ -240,7 +245,7 @@ def run(db,env,path,headers):
             import support
             p=query['p']
             return document(hub.PAGES[p],'<main class="wrap"><a href="/login">Đăng nhập</a><h1>'+hub.PAGES[p]+'</h1>'+support.info(db,p)+'</main>',p+'-page',theme)
-        if path in ('/api','/export','/admin','/chat','/figure','/notes','/avatar'):
+        if path in ('/api','/tools-data','/export','/admin','/chat','/figure','/notes','/avatar'):
             raise Problem('Đăng nhập để tiếp tục.',403)
         return '/login'
     if path=='/admin' and user['role']!='admin':
@@ -272,9 +277,16 @@ def run(db,env,path,headers):
         import offline
         guard(cfg,'theory')
         return offline.edition(db,query,headers)
-    if path in ('/api','/export'):
+    if path in ('/api','/tools-data','/export'):
         attach(db,user['id'])
-        return hub.api(db,user,cfg,f) if path=='/api' else hub.export(db,user)
+        if path=='/tools-data':
+            import kit
+            return kit.api(db,f,cfg)
+        if path=='/export':
+            db.commit()
+            db.execute('BEGIN')
+            return hub.export(db,user)
+        return hub.api(db,user,cfg,f)
     if path=='/email':return recovery.link(db,user,f,ip)
     if path=='/avatar':
         return account.avatar(db,user['id'],f)
@@ -328,10 +340,11 @@ def run(db,env,path,headers):
             raise Problem('Nội dung đang cập nhật',409)
         cfg=dict(cfg,practice=0)
     guard(cfg,page)
-    cat=catalog.current(db)
+    cat=None if not posting and page in hub.PAGES else catalog.current(db)
     attach(db,user['id'])
     if not posting:
         activity(db,user['id'])
+        if page=='home':db.commit()
         return render(db,query,user,cat,cfg)
     if path=='/chat' and page!='chat':
         raise Problem('Tin nhắn không hợp lệ.')
@@ -348,6 +361,7 @@ def run(db,env,path,headers):
     return '/?p=tutor'
 
 def application(environ,start_response):
+    begin=time.perf_counter()
     path=environ.get('PATH_INFO','/')
     method=environ['REQUEST_METHOD']
     headers=[('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),
@@ -365,11 +379,14 @@ def application(environ,start_response):
             from wsgiref.util import FileWrapper
             length=os.fstat(data.fileno()).st_size
             body=FileWrapper(data,65536)
+        health.observe(path,status,(time.perf_counter()-begin)*1000)
         start_response(f'{status} {HTTPStatus(status).phrase}',headers+[('Content-Type',mime),('Content-Length',str(length))])
         return body
     def fail(code,text):
-        api=(path=='/admin' and environ.get('HTTP_ACCEPT')=='application/json') or path in ('/api','/chat','/notes','/avatar') or (path=='/settings' and environ.get('HTTP_ACCEPT')=='application/json')
+        api=(path=='/admin' and environ.get('HTTP_ACCEPT')=='application/json') or path in ('/api','/tools-data','/chat','/notes','/avatar') or (path=='/settings' and environ.get('HTTP_ACCEPT')=='application/json')
         return send(code,dict(error=text) if api else error_page(text,environ.get('physicstart.theme'),code))
+    if path=='/favicon.ico' and method in ('GET','HEAD'):
+        path='/bulb192.png'
     if path in ASSETS and method in ('GET','HEAD'):
         try:
             content=Path(__file__).with_name(path[1:]).read_bytes()
@@ -377,17 +394,17 @@ def application(environ,start_response):
             return fail(404,'Thiếu tệp giao diện.')
         headers[0]=('Cache-Control','public, no-cache' if path in ('/sw.js','/app.webmanifest','/offline.html') else 'public, max-age=86400')
         return send(200,content,ASSETS[path])
-    if path not in ('/edition','/api','/export','/email','/forgot','/','/admin','/settings','/avatar','/password','/register','/login','/logout','/chat','/notes','/figure'):
+    if path not in ('/edition','/tools-data','/api','/export','/email','/forgot','/','/admin','/settings','/avatar','/password','/register','/login','/logout','/chat','/notes','/figure'):
         return fail(404,'Không tìm thấy trang.')
-    if method not in ('GET','POST') or method!='POST' and path in ('/api','/email','/logout','/chat','/notes') or method=='POST' and path in ('/figure','/edition','/export'):
+    if method not in ('GET','POST') or method!='POST' and path in ('/tools-data','/api','/email','/logout','/chat','/notes') or method=='POST' and path in ('/figure','/edition','/export'):
         return fail(405,'Phương thức không phù hợp.')
     try:
         with closing(accounts()) as db,db:
             response=run(db,environ,path,headers)
             member=environ.get('member')
             if member and not member['force_change']:
-                if isinstance(response,tuple) and len(response)==2:response=(response[0],hub.decorate(db,member,response[1]))
-                else:response=hub.decorate(db,member,response)
+                if isinstance(response,tuple) and len(response)==2:response=(response[0],hub.decorate(db,member,response[1],environ["ps.cfg"]))
+                else:response=hub.decorate(db,member,response,environ["ps.cfg"])
         if isinstance(response,Download):
             headers.append(('Content-Disposition',f'attachment; filename="{response.name}"'))
             return send(200,response.data,response.mime)

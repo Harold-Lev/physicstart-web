@@ -229,8 +229,8 @@ class Suite(unittest.TestCase):
         self.assertLess(page.index('id="bai-34"'),page.index('id="so-do"'))
         self.assertIn('href="/?p=theory#so-do"',c.req('/?p=theory&b=34'))
         self.assertNotIn('href="/?p=theory#so-do"',c.req('/?p=theory&b=33'))
-        self.assertIn('site.js?v=50',page)
-        self.assertIn('theme.css?v=50',page)
+        self.assertIn('site.js?v=52',page)
+        self.assertIn('theme.css?v=52',page)
         area=page.split('id="so-do"',1)[1]
         for name in ('out','in','wide','fit','percent'):
             self.assertEqual(area.count(f'id="map-{name}"'),1)

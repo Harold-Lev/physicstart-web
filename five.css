@@ -139,3 +139,25 @@ body .topbar nav a{margin-right:12px}body .topbar nav{gap:6px}
 #foot5{padding-bottom:96px}
 body.theory #foot5{padding-bottom:125px}
 body.account .auth{min-height:calc(100vh - 120px)}
+
+/* Layout and motion */
+.update51 {position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:600;background:var(--surface);max-width:92vw}
+.panel5,.entry5,.line5>* {min-width:0;overflow-wrap:anywhere}
+main .equation,main .law {max-width:100%;overflow-x:auto}
+.net51 {white-space:nowrap}
+form[data-sending="1"] button[type=submit]{opacity:.66;cursor:wait}
+button:focus-visible,a:focus-visible {outline:3px solid var(--blue);outline-offset:3px}
+@media (prefers-reduced-motion:no-preference){
+ html:not(.reduce5) main.wrap {animation:open51 .16s ease-out}
+ html:not(.reduce5) .btn {transition:filter .15s,box-shadow .15s}
+ .btn:hover {filter:brightness(.96)}
+ .btn:active {box-shadow:none}
+}
+@keyframes open51{from{opacity:.6}to{opacity:1}}
+@media(pointer:coarse){button.btn,.line5 button{min-height:42px}}
+@media(max-width:760px){
+ body:not(.home) nav.mobile5 a,body.home nav.mobile5 a{font-size:clamp(12px,3.35vw,16px);white-space:nowrap}
+}
+@media(max-width:760px){
+ .tutor .classroom{height:calc(100vh - 303px);height:calc(100dvh - 303px);min-height:390px}
+}

@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'),{analysis,curve,segment,slope,tangent,regression}=require('../graph.js'),csv=require('../csv52.js');
+const f=s=>curve({expr:s,lo:'',hi:''},'RAD');
+const close=(x,y)=>assert(Math.abs(x-y)<1e-5,x+' vs '+y);
+close(f('2x+3')(4),11);close(f('s=5t+2t²')(2),18);close(f('sin(x)')(Math.PI/2),1);
+assert(!isFinite(f('sqrt(x)')(-1)));assert(!segment(f('1/x'),-1,-1,1,1,.1));
+assert(!analysis(f('1/(x-1.0123)'),0,2).valid);assert(!analysis(f('1/x'),-1,1).roots.length);
+close(analysis(f('x²'),-2,2,f('1')).roots[0],-1);close(analysis(f('2x-3'),0,4).roots[0],1.5);
+close(analysis(f('x'),-1,1).area,1);close(analysis(f('x'),-1,1).integral,0);close(analysis(f('x²'),0,1).integral,1/3);
+close(tangent(f('x²'),2),4);assert.equal(tangent(f('|x|'),0),null);close(slope([2,3],[4,9]).m,3);
+const data=csv.points('x,y\n1,5\n2,7\n3,9');assert.deepEqual(csv.points(csv.output(data)),data);
+assert.deepEqual(csv.points('1,5\t2,5\n2\t3'),[[1.5,2.5],[2,3]]);
+const r=regression(data);close(r.a,2);close(r.b,3);close(r.r,1);
+console.log('PASS curves, poles, slopes, roots, signed integral, area, CSV, regression');

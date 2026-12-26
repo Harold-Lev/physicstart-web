@@ -11,7 +11,7 @@ import texts
 
 COLORS={'yellow':'Kiến thức quan trọng','green':'Đã hiểu','blue':'Công thức','pink':'Chưa hiểu','violet':'Cần ôn lại'}
 DEFAULT=dict(size=21,line=17,width=860,sepia=0,reduce=0,day=0,week=0,books=0,auto=0,mini=0,focus=0,**COLORS)
-PAGES={'profile':'Hồ sơ cá nhân','history':'Lịch sử truy cập','book':'Sổ tay của tôi','find':'Tìm kiếm','feedback':'Góp ý và báo lỗi','about':'Giới thiệu PhysicStart','help':'Trung tâm trợ giúp','privacy':'Chính sách quyền riêng tư','terms':'Điều khoản sử dụng','downloads':'Bài đã tải'}
+PAGES={'tools':'Công cụ học tập','profile':'Hồ sơ cá nhân','history':'Lịch sử truy cập','book':'Sổ tay của tôi','find':'Tìm kiếm','feedback':'Góp ý và báo lỗi','about':'Giới thiệu PhysicStart','help':'Trung tâm trợ giúp','privacy':'Chính sách quyền riêng tư','terms':'Điều khoản sử dụng','downloads':'Bài đã tải'}
 LINKS={'about':'Giới thiệu','help':'Trợ giúp','feedback':'Góp ý','privacy':'Quyền riêng tư','terms':'Điều khoản'}
 def count(db,kind,label,n=1):
     db.execute("INSERT INTO counts VALUES(?,?,?,?) ON CONFLICT(day,kind,label) DO UPDATE SET n=n+excluded.n",(str(today()),kind,label,n))
@@ -30,14 +30,15 @@ def elapsed(s):
     return (f'{m//60} giờ ' if m>=60 else '')+ (f'{m%60} phút' if m else f'{int(s)} giây')
 def ui_links():
     return ' · '.join(f'<a href="/?p={k}">{v}</a>' for k,v in LINKS.items())
-def decorate(db,u,body):
+def decorate(db,u,body,cfg):
+    import kit
     if not isinstance(body,str) or '<body ' not in body:return body
     r=person(db,u['id'])
     data=h(json.dumps(dict({k:r[k] for k in DEFAULT},grade=r['grade'],tour=r['tour'],csrf=u['csrf'],
-            personal=hash_token(u['csrf'])[:18]),ensure_ascii=False))
+            tools=kit.enabled(cfg),personal=hash_token(u['csrf'])[:18]),ensure_ascii=False))
     return body.replace('<head>',f'<head><meta name="study" content="{data}">',1).replace('</body>',"""
       <nav class="mobile5" aria-label="Lối tắt"><a href="/">Trang chủ</a><a href="/?p=theory">Lý thuyết</a>
-      <a href="/?p=find">Tìm kiếm</a><a href="/?p=book">Sổ tay</a><a href="/settings">Cài đặt</a></nav></body>""")
+      <a href="/?p=find">Tìm kiếm</a><a href="/?p=book">Sổ tay</a><a href="/?p=tools">Công cụ</a><a href="/settings">Cài đặt</a></nav></body>""")
 def select(name,choices,value=''):
     labels={'type':'Loại nội dung','grade':'Lớp','dest':'Thư mục đích','batch':'Thao tác','color':'Màu đánh dấu','kind':'Loại phản hồi','state':'Trạng thái','sort':'Sắp xếp'}
     return f'<select name="{name}" aria-label="{labels.get(name,name)}">'+''.join(f'<option value="{h(str(k))}" {"selected" if str(k)==str(value) else ""}>{h(str(v))}</option>' for k,v in choices.items())+'</select>'
@@ -161,6 +162,7 @@ def welcome(db,u):
 def export(db,u):
     r=person(db,u['id'])
     data=dict(name=u['name'],display=r['display'],grade=r['grade'],email=r['email'],joined=r['joined'],options=json.loads(r['options']))
+    data['tools']=[dict(x,body=json.loads(x['body'])) for x in db.execute('SELECT * FROM pupil.toolbox')]
     data['theme']='auto' if r['auto'] else u['theme']
     if u['has_avatar']:data['avatar_png']=base64.b64encode(one(db,'SELECT avatar FROM preferences WHERE uid=?',u['id'])).decode()
     for table,fields in [('margin','id,grade,num,start,quote,color,note,stamp,created,kind,source,pinned,folder,removed'),('folders','id,name'),('chat','q,a,thread,star,vote,stamp'),('threads','id,title,stamp'),('log','b,i,ok,reply,stamp'),('visits','url,title,stamp'),('queries','term,stamp'),('track','grade,num,stamp,position,percent,done')]:
@@ -211,7 +213,12 @@ def api(db,u,cfg,f):
     return dict(saved=True)
 def page(db,a,u,cfg):
     p=a['p'];title=PAGES[p]
-    if p=='downloads':body=panel('<h2>Bản trên thiết bị</h2><p>Ai dùng trình duyệt này cũng có thể đọc bài đã tải. Dữ liệu tài khoản và ghi chú không đi kèm.</p><div id="local5"></div><a href="/?p=help">Hướng dẫn cài đặt</a>')
+    if p in ('tools','find','book','downloads','help'):
+        db.execute('INSERT OR REPLACE INTO visits VALUES(?,?,?)',('/?p='+p,title,now()))
+    if p!='find':db.commit()
+    import kit
+    if p=='tools':body=kit.view(cfg)
+    elif p=='downloads':body=panel('<h2>Bản trên thiết bị</h2><p>Ai dùng trình duyệt này cũng có thể đọc bài đã tải. Dữ liệu tài khoản và ghi chú không đi kèm.</p><div id="local5"></div><a href="/?p=help">Hướng dẫn cài đặt</a>')
     elif p=='profile':body=profile(db,u,person(db,u['id']))
     elif p=='book':
         import journal
@@ -224,9 +231,7 @@ def page(db,a,u,cfg):
         body=support.feedback(db,u,a)
     elif p in ('help','privacy','terms','about'):
         import support
-        body=support.info(db,p)
+        body=support.info(db,p)+(kit.guide(cfg) if p=='help' else '')
     elif p=='history':body=history(db,a)
     else:body=''
-    if p in ('find','book','downloads','help'):
-        db.execute('INSERT OR REPLACE INTO visits VALUES(?,?,?)',('/?p='+p,title,now()))
     return document(title,header(p,u,cfg)+'<main class="wrap">'+heading(title)+body+'</main>',p+'-page',u['theme'])

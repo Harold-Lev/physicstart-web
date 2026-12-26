@@ -8,8 +8,9 @@ if(!('serviceWorker' in navigator)||!window.isSecureContext||!('caches' in windo
 }
 const controlled=navigator.serviceWorker.controller;
 if(controlled)navigator.serviceWorker.addEventListener('controllerchange',()=>{
-  if(document.querySelector('form[data-dirty="1"],textarea:focus,input:focus')){window.PS?.toast('Đã có bản mới. Hãy lưu và tải lại trang.');return}
-  location.reload();
+  const btn=document.createElement('button');
+  btn.className='btn update51';btn.textContent='Có bản mới · Tải lại';
+  btn.onclick=()=>location.reload();document.body.append(btn);
 });
 const ready=navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready);
 ready.catch(()=>{if(box)box.textContent='Không thể khởi động chế độ ngoại tuyến.'});
@@ -49,6 +50,31 @@ async function list(){
     const clear=document.createElement('button');clear.className='btn';clear.textContent='Xóa tất cả bài đã tải';
     clear.onclick=async()=>{if(confirm('Xóa mọi bản bài học ngoại tuyến trên trình duyệt này?')){await caches.delete(cacheKey);list()}};
     box.append(clear);
+  }
+  const tools=['calc','units','graph','pad','flash'];
+  const labels=['Máy tính','Đơn vị','Đồ thị','Giấy nháp','Flashcard'];
+  const active=(await caches.keys()).find(k=>k.startsWith('ps-shell-5.2.'));
+  if(active){
+    const shell=await caches.open(active),group=document.createElement('div');
+    for(const [i,k] of tools.entries()){
+      const path='/'+k+'.js?v=52';
+      if(!await shell.match(path))continue;
+      const b=document.createElement('button');b.className='btn small';
+      b.textContent='Gỡ '+labels[i];b.onclick=async()=>{
+        if(confirm('Gỡ mô-đun ngoại tuyến? Dữ liệu tài khoản vẫn được giữ.')){await shell.delete(path);list()}
+      };
+      group.append(b);
+    }
+    if(group.children.length){
+      group.className='line5';
+      const all=document.createElement('button');all.className='btn small';all.textContent='Gỡ tất cả công cụ ngoại tuyến';
+      all.onclick=async()=>{
+        if(!confirm('Gỡ các mô-đun công cụ đã tải trên thiết bị này?'))return;
+        for(const name of tools.concat(['csv52','unitdata','math52']))await shell.delete('/'+name+'.js?v=52');
+        list();
+      };
+      group.append(all);box.append(group);
+    }
   }
   if(navigator.storage?.estimate){
     const {usage,quota}=await navigator.storage.estimate();

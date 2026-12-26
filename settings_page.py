@@ -90,6 +90,7 @@ def view(db, user, cfg, query, password_error='', delete_error=''):
     import recovery,hub
     r=hub.person(db,user['id'])
     email_notice=dict(sent='Đã gửi mã xác thực.',failed='Chưa gửi được. Kiểm tra địa chỉ, liên kết hiện tại và thử lại sau 60 giây.',invalid=recovery.bad,linked='Đã xác thực và liên kết email.').get(query.get('email'),'')
+    import kit
     theme = 'auto' if r['auto'] else user['theme']
     choices = ''.join(preview(mode, theme == mode) for mode in ('light', 'dark'))
     choices+=f'<button type="submit" class="theme-choice auto5" name="theme" value="auto" aria-pressed="{str(bool(r["auto"])).lower()}">Tự động theo thiết bị</button>'
@@ -133,6 +134,7 @@ def view(db, user, cfg, query, password_error='', delete_error=''):
     </div>
     {hub.panel('<h2>Chế độ đọc</h2>'+hub.reader(r))}
     <h2>Tài khoản và bảo mật</h2>
+    {kit.usage(user['id'],cfg)}
     <section id="email"  class="paper preference-card"><p role="status">{email_notice}</p>{recovery.panel(db,user)}</section>
     <section class="paper preference-card password-card"  id="password">
         <h2>{icon('lock')}Đổi mật khẩu</h2>

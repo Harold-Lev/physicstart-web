@@ -69,3 +69,24 @@ def pupil(db):
     if db.execute("SELECT 1 FROM pupil.sqlite_master WHERE name='upgrade5'").fetchone():return
     notebook.ensure(db)
     script(db,PRIVATE)
+
+def performance(db):
+    if get(db,'release51'):return
+    with db:
+        db.execute('BEGIN IMMEDIATE')
+        db.execute('CREATE INDEX IF NOT EXISTS daily_owner ON daily(uid,day)')
+        db.execute('CREATE INDEX IF NOT EXISTS code_user ON codes(uid,expires)')
+        put(db,'release51',1)
+
+def private_index(db):
+    if db.execute("SELECT 1 FROM pupil.sqlite_master WHERE name='margin_sort'").fetchone():return
+    if not db.in_transaction:db.execute('BEGIN IMMEDIATE')
+    db.execute('CREATE INDEX IF NOT EXISTS pupil.margin_sort ON margin(removed,pinned DESC,stamp DESC)')
+    db.execute('CREATE INDEX IF NOT EXISTS pupil.visit_stamp ON visits(stamp)')
+
+def tools(db):
+    if db.execute("SELECT 1 FROM pupil.sqlite_master WHERE name='toolbox'").fetchone():return
+    if not db.in_transaction:db.execute('BEGIN IMMEDIATE')
+    db.execute("""CREATE TABLE IF NOT EXISTS pupil.toolbox(id TEXT PRIMARY KEY,tool TEXT,kind TEXT,title TEXT,
+               body TEXT,bytes INTEGER,stamp INTEGER,version INTEGER,due INTEGER)""")
+    db.execute('CREATE INDEX IF NOT EXISTS pupil.due_cards ON toolbox(due) WHERE due IS NOT NULL')

@@ -61,7 +61,7 @@ class Suite(unittest.TestCase):
                 page=self.s.req('/?p=theory&b='+str(n))
                 self.assertNotIn('Sửa lý thuyết',page)
                 self.assertIn('id="margins"',page)
-                self.assertIn('/workspace.js?v=50',page)
+                self.assertIn('/workspace.js?v=52',page)
                 self.assertIn('data-mode="textbook"',self.a.req('/admin?tab=theory&edit='+str(n)))
         ref=self.s.req('/?p=theory&ref=si')
         self.assertIn('class="vec"',ref)
@@ -70,7 +70,7 @@ class Suite(unittest.TestCase):
         self.assertIn('<sub>tb</sub>',ref)
         self.assertIn('Sửa lý thuyết',self.a.req('/?p=theory&b=3'))
         self.assertIn('Thêm lý thuyết',self.a.req('/admin?tab=theory&grade=12'))
-        self.assertIn('editor(',self.s.req('/workspace.js?v=50'))
+        self.assertIn('editor(',self.s.req('/workspace.js?v=52'))
         self.assertEqual(self.s.req('/notation.woff?v=46',binary=True)[:4],b'wOFF')
 
     def test_permissions_and_upload(self):

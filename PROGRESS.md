@@ -53,3 +53,64 @@
 - Tệp thay đổi gồm README.md, five.js, hub.py, journal.py, lookup.py, storage.py, support.py.
 - Đang thực hiện và còn lại — Triển khai trên tài khoản thật và cấu hình OAuth của chủ dự án khi sẵn sàng.
 - Giới hạn và lỗi — 29 kiểm thử tự động đạt. Đã thử trình duyệt và ngắt máy chủ. Chưa xác minh Gmail thật, PythonAnywhere thật và cài đặt trên thiết bị vật lý.
+# PhysicStart 5.2 · Nhật ký nâng cấp từ 5.0
+
+## Mốc 1 · Phân tích nền v5.0
+
+- Tệp thay đổi gồm .
+- Đang thực hiện và còn lại — Đã kiểm tra luồng WSGI, SQLite, trình duyệt, tài khoản và bộ nhớ đệm. 29/29 kiểm thử Python và bản đồ đạt. Đã đo 8 tài khoản, 384 yêu cầu tuần tự và 144 song song. Tiếp theo tối ưu, theo dõi hệ thống.
+- Giới hạn và lỗi — Khóa ghi rộng, tìm kiếm xử lý lặp, trang tự tải lại khi đổi service worker.
+
+## Mốc 2 · v5.1 hoàn tất
+
+- Tệp thay đổi gồm admin.py, drawings.py, five.css, five.js, health.py, hub.py, lessons.py, lookup.py, manage.py, offline.html, offline.js, offline.py, storage.py, sw.js, tests/bench52.py, tests/test_health.py, tests/test_study.py, tests/test_web.py, upgrade.py, webapp.py.
+- Đang thực hiện và còn lại — Tối ưu tìm kiếm và khóa, theo dõi hệ thống, cảnh báo cập nhật, báo trạng thái kết nối, chặn gửi lặp. 29 kiểm thử gốc, 1 kiểm thử Admin với Gmail mô phỏng, bản đồ, cú pháp JS và đo lại đạt. Tiếp theo xây dựng khung công cụ.
+- Giới hạn và lỗi — Chưa chạy trên hosting hay gửi thư thật. Số đo phụ thuộc máy.
+
+## Mốc 3 · Khung công cụ và lưu trữ
+
+- Tệp thay đổi gồm account.py, admin.py, drawings.py, health.py, hub.py, journal.py, kit.css, kit.js, kit.py, lessons.py, lookup.py, offline.html, offline.py, settings_page.py, storage.py, sw.js, tests/test_study.py, tests/test_web.py, upgrade.py, webapp.py.
+- Đang thực hiện và còn lại — Đã nối trang chủ, điều hướng, tìm kiếm, sổ tay, cài đặt, Admin và bảng dữ liệu theo tài khoản. Kiểm tra cú pháp kit.js, đo thử các trang cũ. Tiếp theo làm máy tính và đổi đơn vị.
+- Giới hạn và lỗi — Các mô-đun đang được xây dựng. Chưa chạy thử luồng lưu trên giao diện.
+
+## Mốc 4 · Tính toán và đơn vị
+
+- Tệp thay đổi gồm calc.js, kit.css, math52.js, tests/math52.cjs, unitdata.js, units.js.
+- Đang thực hiện và còn lại — Đã làm bộ phân tích, hằng số CODATA 2022 và 25 nhóm đổi đơn vị. Đã chạy tests/math52.cjs và kiểm tra cú pháp. Tiếp theo vẽ đồ thị.
+- Giới hạn và lỗi — Đang chờ kiểm tra tương tác trong trình duyệt.
+
+## Mốc 5 · Đồ thị và bảng đo
+
+- Tệp thay đổi gồm csv52.js, graph.js, kit.css, kit.js, tests/graph52.cjs, unitdata.js.
+- Đang thực hiện và còn lại — Đồ thị, hồi quy, phân tích, nhập xuất. Đã sửa ký hiệu g₀ và tương thích replaceChildren. Đạt tests/math52.cjs, tests/graph52.cjs, thử máy tính và đơn vị trên Qt. Tiếp theo giấy nháp.
+- Giới hạn và lỗi — Cần kiểm tra xuất trên trình duyệt, nạp lại và đồng bộ. Thuật toán lấy mẫu không đảm bảo tìm mọi nghiệm.
+
+## Mốc 6 · Giấy nháp
+
+- Tệp thay đổi gồm pad.js.
+- Đang thực hiện và còn lại — Bút và hình, chỉnh đối tượng, trang giấy, lưu nét có cấu trúc, xuất PDF đa trang và PNG. Kiểm tra cú pháp pad.js đạt. Tiếp theo flashcard.
+- Giới hạn và lỗi — Đang chờ kiểm thử trình duyệt và đọc lại PDF, chưa có bút thật.
+
+## Mốc 7 · Flashcard
+
+- Tệp thay đổi gồm flash.js, kit.css, tests/flash52.cjs, workspace.js.
+- Đang thực hiện và còn lại — Đã có thẻ, bộ, lịch ôn, biểu đồ, nhập xuất và liên kết. Kiểm tra tests/flash52.cjs về ngày Việt Nam, lặp lại, CSV và trùng đạt. Tiếp theo hoàn thiện PWA và rà soát tích hợp.
+- Giới hạn và lỗi — Cần chạy thử đa phiên, quyền và xung đột.
+
+## Mốc 8 · Tích hợp, đồng bộ và ngoại tuyến
+
+- Tệp thay đổi gồm five.css, five.js, journal.py, kit.css, kit.js, offline.html, sw.js, tools-offline.html.
+- Đang thực hiện và còn lại — Đã tạo vỏ ngoại tuyến công khai, tách dữ liệu riêng theo phiên. 30 kiểm thử Python đạt. Đã mở lại giấy nháp, xem PDF hai trang, nhận 4 mẫu flashcard, thử phục hồi, chuyển bộ, ôn tập và tạo từ Newton, đoạn chọn, ghi chú. Tiếp theo kiểm tra hồi quy, nhiều thiết bị và 7 độ rộng.
+- Giới hạn và lỗi — Chưa kiểm tra thiết bị bút thật hoặc website thật.
+
+## Mốc 9 · Kiểm tra liên phiên và giao diện
+
+- Tệp thay đổi gồm README.md, admin.py, calc.js, drawings.py, five.css, five.js, graph.js, kit.css, kit.js, kit.py, math52.js, offline.js, storage.py, sw.js, tests/bench_tools52.py, tests/test_kit.py, tests/upgrade52.py, webapp.py.
+- Đang thực hiện và còn lại — Đạt 30 ca cũ và sức khỏe, 4 ca dữ liệu công cụ, kiểm tra nâng cấp từ 5.0, mô-đun JS, trình duyệt cục bộ 7 độ rộng, tắt máy chủ và thay service worker. Đã sửa nút cạnh Newton và vị trí thanh nổi. Đã đo lại hiệu năng, kiểm tra xuất thực. Tiếp theo đối chiếu hai ZIP và hướng dẫn.
+- Giới hạn và lỗi — Chưa có cảm ứng vật lý, Gmail thật và PythonAnywhere thật.
+
+## Mốc 10 · Đóng gói v5.2
+
+- Tệp thay đổi gồm README.md, support.py.
+- Đang thực hiện và còn lại — Đã đối chiếu bản cập nhật trên nền sạch, 34 kiểm thử Python, bốn nhóm Node, trình duyệt HTTPS, 84 phép đo hiển thị và 7 phép đo Admin. Hoàn thành ảnh hướng dẫn, PDF và CSV. Bổ sung mô tả quyền riêng tư. Chạy lại kiểm tra gói cuối trước bàn giao.
+- Giới hạn và lỗi — Giới hạn còn lại ghi trong Bao-cao-kiem-thu-v5.2.md. Không triển khai thật, không gửi thư thật.

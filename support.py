@@ -28,6 +28,7 @@ FAQ=[
 ('Cài lên điện thoại hoặc máy tính thế nào?','Android với Chrome, mở menu ⋮ rồi chọn Cài đặt ứng dụng hoặc Thêm vào màn hình chính. Trên iPhone hoặc iPad, mở Safari → Chia sẻ → Thêm vào Màn hình chính. Trên máy tính dùng Chrome hoặc Edge, chọn biểu tượng cài đặt ở thanh địa chỉ hoặc mục Ứng dụng trong menu nếu có.'),
 ('Đọc khi mất mạng thế nào?','Mở bài khi đang có mạng, bấm Tải bài ngoại tuyến ở cuối trang. Mở Bài đã tải để xem hoặc xóa. Chỉ lưu nội dung công khai. Trên máy dùng chung, người khác có thể xem các bài đã tải. Hãy xóa khi dùng xong.')]
 PRIVACY=[
+('Công cụ học tập','Tài khoản lưu bộ thẻ, lịch ôn, cài đặt công cụ, đồ thị và giấy nháp em lưu. Bản nháp, lịch sử tính toán và dữ liệu tạm có thể nằm trong thẻ trình duyệt của phiên đăng nhập. Hãy đồng bộ hoặc xuất tệp trước khi đăng xuất. Các tệp đã tải về máy cần được quản lý riêng.'),
 ('Dữ liệu tài khoản','Website lưu tên đăng nhập, mật khẩu đã băm kèm muối, tên hiển thị, lớp, ảnh, tùy chọn, email đã xác thực và các phiên đăng nhập. Cookie duy trì phiên và bảo vệ biểu mẫu. Thông tin thiết bị rút gọn giúp bạn quản lý phiên.'),
 ('Việc học và hỗ trợ','SQLite lưu vị trí đọc, lần truy cập, thời gian hoạt động ước tính, ghi chú, đánh dấu, bài làm cũ, truy vấn, hội thoại và phản hồi. Hồ sơ và sổ tay dành cho chính bạn. Admin nhận góp ý, số liệu tổng hợp và các chủ đề Newton cần bổ sung. Không gửi bí mật qua biểu mẫu.'),
 ('Email và vận hành','Khi bật Gmail, địa chỉ nhận và thư xác thực được chuyển qua Google. Máy chủ chỉ lưu dạng kiểm tra có khóa của OTP. Địa chỉ IP được dùng để giới hạn yêu cầu. Nhà cung cấp lưu trữ có thể có nhật ký truy cập, gồm địa chỉ trang. Không nhập dữ liệu nhạy cảm vào ô tìm kiếm.'),
@@ -98,7 +99,7 @@ def faq(db):
 def info(db,p):
     if p=='help':
         return panel('<input id="faq5" placeholder="Tìm câu hỏi…" type="search" aria-label="Tìm câu hỏi">'+''.join(f'<details><summary>{h(q)}</summary><p class="multiline">{h(a)}</p></details>' for _,q,a in faq(db)))
-    rows={'privacy':PRIVACY,'terms':TERMS,'about':list(json.loads(get(db,'about',json.dumps(ABOUT))).items())+[('Phiên bản','PhysicStart Web v5.0')]}[p]
+    rows={'privacy':PRIVACY,'terms':TERMS,'about':list(json.loads(get(db,'about',json.dumps(ABOUT))).items())+[('Phiên bản','PhysicStart Web v5.2')]}[p]
     return ''.join(panel(f'<h2>{h(title)}</h2><p class="multiline">{h(text)}</p>') for title,text in rows)
 def editor(db,u):
     pre='<form method="post" action="/admin">'+hidden(csrf=u['csrf'],tab='helpdesk')

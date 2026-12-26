@@ -9,11 +9,12 @@ from storage import now,TZ
 from lessons import hidden
 from variants import norm
 import texts,theory
-KINDS={'note':'Đánh dấu','free':'Ghi chú tự do','lesson':'Bài học','map':'Sơ đồ tư duy','formula':'Công thức','answer':'Newton','clip':'Trích đoạn','exercise':'Bài tập'}
+KINDS={'pad':'Giấy nháp','graph':'Đồ thị','note':'Đánh dấu','free':'Ghi chú tự do','lesson':'Bài học','map':'Sơ đồ tư duy','formula':'Công thức','answer':'Newton','clip':'Trích đoạn','exercise':'Bài tập'}
 TABS={'all':'Tất cả ghi chú','paint':'Đã đánh dấu','saved':'Nội dung đã lưu','free':'Ghi chú tự do','pin':'Đã ghim','trash':'Thùng rác'}
 def source(r):
     k=r['kind'];g=r['grade'];n=r['num']
     dest=f'/?p=theory&grade={g}&b={n}'
+    if k in ('pad','graph'):return '/?p=tools&tool='+k+'&open='+r['source'].split('/')[-1]
     if k=='note':return dest+'#note-'+str(r['id'])
     if k=='lesson':return dest
     if k=='clip':return dest+'#clip-'+str(r['start'])
@@ -169,6 +170,8 @@ def book(db,u,a):
         out+=f"""<article class="paper panel5 entry5" id="entry-{i}"><h3><input type="checkbox" class="pick5" value="{i}" aria-label="Chọn mục"> {h(name)}</h3>
           <small>{h(labels)} · {when(row['created'] or row['stamp'])}</small><blockquote class="q5 {row['color']}">{h(row['quote'])}</blockquote>
           <p class="multiline">{h(row['note'])}</p>{goto}"""
+        if k in ('graph','pad') and tab!='trash':
+            out+=f'<div data-attach="{k}" data-key="{h(row["source"].split("/")[-1])}"></div>'
         if tab!='trash' and not printing:
             fields=hidden(id=i,version=row['version'])+f'<textarea name="note" maxlength="1500">{h(row["note"])}</textarea>'
             if k=='note':fields+=select('color',{'':'Bỏ màu',**colors},row['color'])
