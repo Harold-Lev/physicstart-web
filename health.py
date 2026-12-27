@@ -9,7 +9,7 @@ from access import Problem, limit_attempts
 from storage import get, put, settings, now, today, dt
 from hub import when, panel, one
 
-VERSION='5.2'
+VERSION='5.7'
 started=now()
 recent=deque(maxlen=4096)
 errors=deque(maxlen=80)
@@ -22,6 +22,7 @@ messages={400:'Kiểm tra dữ liệu nhập',403:'Kiểm tra quyền hoặc phi
           429:'Thử quá thường xuyên',500:'Lỗi xử lý',503:'Dịch vụ tạm ngưng hoặc lỗi lưu trữ'}
 
 def observe(path,code,ms):
+    if path.startswith('/api/v1/'):path='/api'
     t=now()
     with mutex:
         recent.append((t,code,ms))

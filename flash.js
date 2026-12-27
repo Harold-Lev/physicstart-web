@@ -93,7 +93,7 @@ K.modules.flash=async root=>{
    for(const saved of batch){
      const r=items[saved.id];r.version++;if(r.modified===saved.modified)delete r.modified;
    }
-   storeNow();status(sync,'Đã lưu');
+   storeNow();status(sync,result.queued?'Đã lưu trên máy · chờ đồng bộ':'Đã lưu');
    if(queued||changes.length>batch.length)return push();
  }
  function changed(){storeNow();render();push()}
@@ -261,6 +261,15 @@ K.modules.flash=async root=>{
  if(draft)edit(items[draft.id],draft.body);
  if(PS.args.get('due')==='1'){state='due';render();start()}
  window.addEventListener('online',refresh);
+ window.addEventListener('ps:changes',async e=>{
+   if(busy||showing||editing||form.children.length)return;
+   const ids=e.detail.filter(x=>x.kind==='flash'&&items[x.ref]&&!items[x.ref].modified).map(x=>x.ref);
+   for(let i=0;i<ids.length;i+=80){
+     const remote=await request('flash','get',{ids:ids.slice(i,i+80).join(',')},true);
+     for(const x of remote?.items||[])if(!items[x.id]?.modified&&x.version>items[x.id].version)items[x.id]=x;
+   }
+   if(ids.length){storeNow();render()}
+ });
  return {receive:src=>{
    if(form.children.length&&!confirm('Thay nội dung thẻ đang soạn bằng đoạn vừa chọn?'))return;
    showing=false;review();

@@ -102,7 +102,7 @@ def change(db,op,f,cfg):
             folder=int(f['folder'])
             if folder and not one(db,'SELECT count(*) FROM folders WHERE id=?',folder):raise Problem('Không có thư mục.')
             args.append(folder)
-        db.executemany('UPDATE margin SET '+action+',version=version+1 WHERE id=?',[(*args,i) for i in ids])
+        db.executemany('UPDATE margin SET '+action+',stamp=?,version=version+1 WHERE id=?',[(*args,now(),i) for i in ids])
     return dict(saved=True)
 
 def book(db,u,a):
@@ -167,7 +167,7 @@ def book(db,u,a):
         name=KINDS[k]+(f' · Lớp {g} · Bài {n} · '+books.get((g,n),('','Bài đã ẩn'))[1] if n else '')
         goto=f'<a href="{h(source(row))}">Tới nội dung gốc →</a>' if k!='free' else ''
         labels=' · '.join(filter(None,['Đã ghim' if row['pinned'] else '',folders.get(row['folder']),colors.get(row['color'])]))
-        out+=f"""<article class="paper panel5 entry5" id="entry-{i}"><h3><input type="checkbox" class="pick5" value="{i}" aria-label="Chọn mục"> {h(name)}</h3>
+        out+=f"""<article class="paper panel5 entry5" id="entry-{i}" data-version="{row['version']}"><h3><input type="checkbox" class="pick5" value="{i}" aria-label="Chọn mục"> {h(name)}</h3>
           <small>{h(labels)} · {when(row['created'] or row['stamp'])}</small><blockquote class="q5 {row['color']}">{h(row['quote'])}</blockquote>
           <p class="multiline">{h(row['note'])}</p>{goto}"""
         if k in ('graph','pad') and tab!='trash':

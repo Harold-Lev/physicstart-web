@@ -53,11 +53,11 @@ async function list(){
   }
   const tools=['calc','units','graph','pad','flash'];
   const labels=['Máy tính','Đơn vị','Đồ thị','Giấy nháp','Flashcard'];
-  const active=(await caches.keys()).find(k=>k.startsWith('ps-shell-5.2.'));
+  const active=(await caches.keys()).find(k=>k.startsWith('ps-shell-5.7.'));
   if(active){
     const shell=await caches.open(active),group=document.createElement('div');
     for(const [i,k] of tools.entries()){
-      const path='/'+k+'.js?v=52';
+      const path='/'+k+'.js?v=57';
       if(!await shell.match(path))continue;
       const b=document.createElement('button');b.className='btn small';
       b.textContent='Gỡ '+labels[i];b.onclick=async()=>{
@@ -70,7 +70,7 @@ async function list(){
       const all=document.createElement('button');all.className='btn small';all.textContent='Gỡ tất cả công cụ ngoại tuyến';
       all.onclick=async()=>{
         if(!confirm('Gỡ các mô-đun công cụ đã tải trên thiết bị này?'))return;
-        for(const name of tools.concat(['csv52','unitdata','math52']))await shell.delete('/'+name+'.js?v=52');
+        for(const name of tools.concat(['csv52','unitdata','math52']))await shell.delete('/'+name+'.js?v=57');
         list();
       };
       group.append(all);box.append(group);

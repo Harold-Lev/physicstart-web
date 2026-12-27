@@ -61,6 +61,7 @@ print(json.dumps([s.cookies,s.csrf,t.cookies,t.csrf,src]))
     manage.backup(backup)
     manage.restore(backup,work/'restored')
     os.environ['PHYSICSTART_DATA']=str(work/'restored')
+    admin.login('teacher',password)
     after=Client()
     after.login('sample',password)
     assert after.req('/avatar',binary=True)==photo

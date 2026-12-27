@@ -17,6 +17,7 @@ from pathlib import Path
 from drawings import brand, document
 import account, settings_page, recovery, mailer
 import admin, hub, health
+from platform57 import policy,api as api57
 import chat
 import catalog
 import richtext, notebook
@@ -26,13 +27,8 @@ from access import (limit_attempts,authenticate,hash_token,Download,Problem,quiz
 from storage import EXERCISES_PAUSED,accounts,attach,activity,settings,get
 from variants import issue, grade
 
-WEEK = 7 * 86400
-
-
-def cookie(name, token, seconds):
-    return ("Set-Cookie", f"{name}={token}; Path=/; Max-Age={seconds}; Secure; HttpOnly; SameSite=Lax")
-
-
+from platform57 import security,google
+from platform57.security import cookie
 # Only the explicitly named assets are publicly accessible.
 ASSETS = {
     "/sw.js":"application/javascript; charset=utf-8", "/offline.js":"application/javascript; charset=utf-8",
@@ -50,8 +46,8 @@ ASSETS = {
 
 
 ASSETS.update({'/'+k+'.js':'application/javascript; charset=utf-8' for k in
-               ('kit','math52','calc','units','unitdata','graph','pad','flash','csv52')})
-ASSETS.update({'/kit.css':'text/css; charset=utf-8','/tools-offline.html':'text/html; charset=utf-8'})
+               ('personal57','desk57','command57','sync57','kit','math52','calc','units','unitdata','graph','pad','flash','csv52')})
+ASSETS.update({'/platform57.css':'text/css; charset=utf-8','/kit.css':'text/css; charset=utf-8','/tools-offline.html':'text/html; charset=utf-8'})
 
 def form_page(path, csrf, message="", theme="light", notice=""):
     signup = path == "/register"
@@ -82,7 +78,7 @@ def form_page(path, csrf, message="", theme="light", notice=""):
                 maxlength="128"{minimum} autocomplete="{password_mode}"></label>{again}
             <button class="btn red">{title}</button>
         </form>
-        <p class="switch">{other}</p>
+        {google.button(csrf) if not signup else ''}<p class="switch">{other}</p>
     </section></main>""", "account", theme)
 
 
@@ -154,6 +150,7 @@ def run(db,env,path,headers):
     env['physicstart.theme']=theme
     query=params(env.get('QUERY_STRING',''))
     posting=method=='POST'
+    v1=path.startswith('/api/v1/')
     ip=env.get('REMOTE_ADDR','')
     auth=path in ('/register','/login','/forgot')
     f=None
@@ -161,13 +158,14 @@ def run(db,env,path,headers):
         if env.get('HTTP_SEC_FETCH_SITE')=='cross-site':
             raise Problem('Yêu cầu khác nguồn.',403)
         size=int(env.get('CONTENT_LENGTH') or 0)
-        maximum={'/admin':2100000, '/tools-data':3300000, '/api':80000, '/notes':48000, '/avatar':530000}.get(path,20000)
+        maximum=3600000 if v1 else {'/admin':2100000, '/tools-data':3300000, '/api':80000, '/notes':48000, '/avatar':530000}.get(path,20000)
         if size<1 or size>maximum:
             raise Problem('Kích thước biểu mẫu không hợp lệ.',413)
+        policy.space(size)
         f=params(env['wsgi.input'].read(size).decode())
     # Page views can create a private file or update activity. Serialize those writes
     # with deletion before looking up the session, so stale requests cannot recreate it.
-    if posting or (path in ('/', '/admin','/export') and value('ps_session')):
+    if posting or path.startswith('/auth/google') or ((v1 or path in ('/', '/admin','/settings','/export')) and value('ps_session')):
         db.execute('BEGIN IMMEDIATE')
     user=db.execute("""SELECT users.id,name,role,force_change,csrf,
                              coalesce(preferences.theme,'light') AS theme,
@@ -180,8 +178,14 @@ def run(db,env,path,headers):
         env['physicstart.theme']=user['theme']
         if not posting and path not in ('/avatar','/figure') and theme!=user['theme']:
             headers.append(cookie('ps_theme',user['theme'],365*86400))
-    cfg=settings(db)
+    cfg=policy.effective(db,user)
     env["ps.cfg"]=cfg
+    if user and (path in ('/','/settings') or posting) and path not in ('/password','/register','/login','/auth/google'):security.seen(db,token_hash)
+    if path=='/verify' or path.startswith('/auth/google'):
+        if user and (user['force_change'] or path=='/verify'):return '/'
+        if posting:check_csrf(user['csrf'] if user else value('ps_form'),f.get('csrf',''))
+        if path=='/verify':return security.verify(db,f,query,env,headers,value)
+        return google.route(db,path,user,env,headers,value,f,query)
     if path=='/forgot' and user:return '/settings#email'
     if auth:
         if user:
@@ -196,7 +200,13 @@ def run(db,env,path,headers):
             headers.append(cookie('ps_form',pre,3600))
         if path=='/forgot':
             if posting:check_csrf(pre,f.get('csrf',''))
+            if posting and f.get('op')=='request':
+                row=db.execute('SELECT uid FROM people WHERE email=?',(f.get('email','').strip(),)).fetchone()
+                if row:security.event(db,row[0],'Yêu cầu khôi phục mật khẩu',env)
+            if posting and f.get('op')=='finish':
+                row=db.execute("SELECT uid FROM codes WHERE purpose='grant' AND binding=?",(hash_token(pre),)).fetchone()
             page=recovery.forgot(db,pre,f,ip,theme)
+            if page=='/login' and f and f.get('op')=='finish' and row:security.event(db,row[0],'Đặt lại mật khẩu',env)
             if page=='/login':headers.extend([cookie('ps_form','',0),cookie('ps_notice','password',60)])
             return page
         if not posting:
@@ -217,30 +227,13 @@ def run(db,env,path,headers):
                 if mailer.config() and not mailer.valid(f.get('email','').strip().lower()):raise ValueError('Hãy nhập email hợp lệ.')
             uid=authenticate(db,path,f)
         except ValueError as exc:
+            row=db.execute('SELECT id FROM users WHERE name=?',(f.get('name','').strip().lower(),)).fetchone()
+            if path=='/login' and row:security.event(db,row[0],'Đăng nhập thất bại',env)
             db.commit()
             return (400,form_page(path,pre,str(exc),theme))
-        role,force=db.execute('SELECT role,force_change FROM users WHERE id=?',(uid,)).fetchone()
-        if cfg['maintenance'] and role!='admin':
-            db.commit()
-            raise Problem('Web đang bảo trì. Em quay lại sau nhé.',503)
-        token=secrets.token_hex(32)
-        now=int(time.time())
-        db.execute('DELETE FROM sessions WHERE hash=?',(token_hash,))
-        db.execute('DELETE FROM sessions WHERE hash IN (SELECT hash FROM sessions WHERE expires<=? LIMIT 64)',(now,))
-        session_csrf=secrets.token_hex(24)
-        db.execute("INSERT INTO sessions VALUES(?,?,?,?)",(hash_token(token),uid,session_csrf,now+WEEK))
-        agent=env.get('HTTP_USER_AGENT','')
-        device=' · '.join(next((x for x in names if x in agent),fallback) for names,fallback in
-            [(['Android','iPhone','iPad','Windows','Macintosh','Linux'],'Thiết bị'),(['Edg','Firefox','Chrome','Safari'],'Trình duyệt')])
-        db.execute('INSERT INTO devices VALUES(?,?,?,?)',(hash_token(token),secrets.token_hex(16),now,device))
-        db.execute('DELETE FROM codes WHERE expires<=?',(now,))
-        activity(db,uid)
-        headers.extend([cookie('ps_session',token,WEEK),cookie('ps_form','',0)])
-        if path=='/register' and mailer.config():
-            ok=recovery.issue(db,uid,'link',f['email'].strip().lower(),session_csrf,ip)
-            return '/settings?email='+('sent' if ok else 'failed')+'#email'
-        return '/password' if force else '/'
+        return security.begin(db,uid,env,headers,value,f.get('email') if path=='/register' else None)
     if not user:
+        if v1:raise Problem('Hãy đăng nhập.',401)
         if not posting and path=='/' and query.get('p') in ('help','about','privacy','terms'):
             import support
             p=query['p']
@@ -258,21 +251,28 @@ def run(db,env,path,headers):
         return '/forgot' if f.get('forgot') else '/login'
     if user['role']!='admin' and cfg['maintenance']:
         raise Problem('Web đang bảo trì. Em quay lại sau nhé.',503)
+    if path=='/security' and not user['force_change']:return security.change(db,user,f,ip)
     if path=='/password':
         if not posting:
             return settings_page.temporary(user) if user['force_change'] else '/settings#password'
+        security.gate(db,user,'password')
         try:
             account.change_password(db,user,f)
         except Problem as exc:
             page=(settings_page.temporary(user,str(exc)) if user['force_change'] else
                   settings_page.view(db,user,cfg,{},password_error=str(exc)))
             return exc.status,page
+        security.event(db,user['id'],'Đổi mật khẩu',env)
         mailer.send(db,recovery.address(db,user['id']),'changed')
         headers.extend([cookie('ps_session','',0), cookie('ps_notice','password',60)])
         return '/login'
     if user['force_change']:
+        if v1:raise Problem('Cần đổi mật khẩu tạm.',403)
         if path in ('/chat','/notes','/figure','/avatar'):raise Problem('Cần đổi mật khẩu tạm.',403)
         return '/password'
+    if v1:
+        attach(db,user['id'])
+        return dict(ok=True,data=api57.dispatch(db,user,cfg,path[8:],f if posting else query,posting))
     if path=='/edition':
         import offline
         guard(cfg,'theory')
@@ -281,15 +281,41 @@ def run(db,env,path,headers):
         attach(db,user['id'])
         if path=='/tools-data':
             import kit
+            if f['op']=='write':
+                before=sum(policy.usage(db,user['id']).values())
+                result=api57.change(db,user,cfg,next((k for k,v in api57.TOOLS.items() if v==f['tool']),''),f) if not cfg['book'] else kit.api(db,f,cfg)
+                policy.check(db,user,cfg,before)
+                return result
             return kit.api(db,f,cfg)
         if path=='/export':
+            security.gate(db,user,'export')
+            security.event(db,user['id'],'Xuất dữ liệu cá nhân',env)
             db.commit()
             db.execute('BEGIN')
             return hub.export(db,user)
+        policy.guard(cfg,'api',f)
+        if f['op'] in ('free','star','edit','folder','bulk'):
+            before=sum(policy.usage(db,user['id']).values())
+            result=hub.api(db,user,cfg,f)
+            policy.check(db,user,cfg,before)
+            return result
+        if f['op']=='revoke':security.event(db,user['id'],'Thu hồi phiên đăng nhập',env)
         return hub.api(db,user,cfg,f)
-    if path=='/email':return recovery.link(db,user,f,ip)
+    if path=='/email':
+        if f['op']=='link' and recovery.address(db,user['id']):security.gate(db,user,'email')
+        result=recovery.link(db,user,f,ip)
+        if 'linked' in result:
+            db.execute('DELETE FROM trusted WHERE uid=?',(user['id'],))
+            db.execute('DELETE FROM challenge WHERE uid=?',(user['id'],))
+            security.event(db,user['id'],'Cập nhật email',env)
+        return result
     if path=='/avatar':
-        return account.avatar(db,user['id'],f)
+        if not posting:return account.avatar(db,user['id'],f)
+        attach(db,user['id'])
+        before=sum(policy.usage(db,user['id']).values())
+        result=account.avatar(db,user['id'],f)
+        policy.check(db,user,cfg,before)
+        return result
     if path=='/settings':
         if not posting:
             return settings_page.view(db,user,cfg,query)
@@ -300,6 +326,7 @@ def run(db,env,path,headers):
                 return {'theme':f['theme']}
             return '/settings?saved=theme'
         if f.get('op')=='delete':
+            security.gate(db,user,'delete')
             try:
                 email=recovery.address(db,user['id'])
                 account.erase_account(db,user,f)
@@ -314,13 +341,16 @@ def run(db,env,path,headers):
     if path=='/notes':
         guard(cfg,'theory')
         attach(db,user['id'])
+        before=sum(policy.usage(db,user['id']).values())
         data=notebook.change(db,f)
+        policy.check(db,user,cfg,before)
         if f.get('color') and not f.get('id') and f.get('op')=='save':
             hub.count(db,'Đánh dấu',f"Lớp {int(f['grade'])} · Bài {int(f['num'])}")
         return data
     if path=='/admin':
         if posting and f.get('op')=='illustration':
             return richtext.upload(db,user,f)
+        if posting and f.get('op')=='backup':security.gate(db,user,'backup')
         if posting and f.get('op')=='backup' and not limit_attempts(db,'backup:'+str(user['id']),8):
             db.commit()
             raise Problem('Giới hạn tám yêu cầu sao lưu trong 5 phút.',429)
@@ -339,13 +369,19 @@ def run(db,env,path,headers):
         if page in ('ask','grade') or f.get('record'):
             raise Problem('Nội dung đang cập nhật',409)
         cfg=dict(cfg,practice=0)
+    if page=='notepad':policy.require(cfg,'book')
+    policy.guard(cfg,page,f or query)
     guard(cfg,page)
     cat=None if not posting and page in hub.PAGES else catalog.current(db)
     attach(db,user['id'])
     if not posting:
         activity(db,user['id'])
         if page=='home':db.commit()
-        return render(db,query,user,cat,cfg)
+        body=render(db,query,user,cat,cfg)
+        if query.get('pane')=='1':
+            from platform57.workspace import pane
+            return pane(db,user,query,cfg,headers,body)
+        return body
     if path=='/chat' and page!='chat':
         raise Problem('Tin nhắn không hợp lệ.')
     if page=='grade':
@@ -365,7 +401,7 @@ def application(environ,start_response):
     path=environ.get('PATH_INFO','/')
     method=environ['REQUEST_METHOD']
     headers=[('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),
-             ('X-Frame-Options','DENY'),('Referrer-Policy','same-origin'),
+             ('X-Frame-Options','DENY'),('Referrer-Policy','no-referrer'),
              ('Content-Security-Policy',"default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'")]
     def send(status,data,mime='text/html; charset=utf-8'):
         if isinstance(data,dict):
@@ -383,6 +419,9 @@ def application(environ,start_response):
         start_response(f'{status} {HTTPStatus(status).phrase}',headers+[('Content-Type',mime),('Content-Length',str(length))])
         return body
     def fail(code,text):
+        if path.startswith('/api/v1/'):
+            tag={400:'invalid',401:'login',403:'forbidden',404:'missing',405:'method',409:'conflict',413:'limit',429:'rate',503:'unavailable',507:'space'}.get(code,'server')
+            return send(code,dict(ok=False,error=dict(code=tag,message=text)))
         api=(path=='/admin' and environ.get('HTTP_ACCEPT')=='application/json') or path in ('/api','/tools-data','/chat','/notes','/avatar') or (path=='/settings' and environ.get('HTTP_ACCEPT')=='application/json')
         return send(code,dict(error=text) if api else error_page(text,environ.get('physicstart.theme'),code))
     if path=='/favicon.ico' and method in ('GET','HEAD'):
@@ -394,9 +433,9 @@ def application(environ,start_response):
             return fail(404,'Thiếu tệp giao diện.')
         headers[0]=('Cache-Control','public, no-cache' if path in ('/sw.js','/app.webmanifest','/offline.html') else 'public, max-age=86400')
         return send(200,content,ASSETS[path])
-    if path not in ('/edition','/tools-data','/api','/export','/email','/forgot','/','/admin','/settings','/avatar','/password','/register','/login','/logout','/chat','/notes','/figure'):
+    if not path.startswith('/api/v1/') and path not in ('/verify','/security','/auth/google','/auth/google/join',google.CALLBACK,'/edition','/tools-data','/api','/export','/email','/forgot','/','/admin','/settings','/avatar','/password','/register','/login','/logout','/chat','/notes','/figure'):
         return fail(404,'Không tìm thấy trang.')
-    if method not in ('GET','POST') or method!='POST' and path in ('/tools-data','/api','/email','/logout','/chat','/notes') or method=='POST' and path in ('/figure','/edition','/export'):
+    if method not in ('GET','POST') or method!='POST' and path in ('/security','/auth/google','/tools-data','/api','/email','/logout','/chat','/notes') or method=='POST' and path in (google.CALLBACK,'/figure','/edition','/export'):
         return fail(405,'Phương thức không phù hợp.')
     try:
         with closing(accounts()) as db,db:
@@ -416,7 +455,7 @@ def application(environ,start_response):
         return send(200,response)
     except Problem as e:
         return fail(e.status,str(e))
-    except (ValueError,KeyError,OverflowError,CookieError,UnicodeError) as e:
+    except (RecursionError,TypeError,ValueError,KeyError,OverflowError,CookieError,UnicodeError) as e:
         # Do not send raw parser exceptions or submitted secrets back to clients.
         return fail(400,'Dữ liệu chưa hợp lệ. Hãy quay lại kiểm tra các trường đã nhập.')
     except (sqlite3.Error,OSError):

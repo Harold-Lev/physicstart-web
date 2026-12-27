@@ -87,7 +87,7 @@ function painter(canvas,d,report){
    const l=i?c:a,r=i?e:b,raw=(r-l)/(i?7:10),unit=10**Math.floor(Math.log10(raw)),step=[1,2,5,10].find(n=>n*unit>=raw)*unit;
    for(let j=0;j<24;j++){
      const t=(Math.ceil(l/step)+j)*step;if(t>=r)break;
-     const col=dark?'#35485d':'#dbe1e4';
+     const col=getComputedStyle(document.documentElement).getPropertyValue('--graph57').trim()||(dark?'#35485d':'#dbe1e4');
      if(d.grid)i?ln(0,Y(t),w,Y(t),col,1):ln(X(t),0,X(t),h,col,1);
      if(t)label(fmt(t,4),i?7:X(t)+3,i?Y(t)-4:h-8);
    }

@@ -380,10 +380,12 @@
       const previous=article.getBoundingClientRect().top;
       const fields={grade:data.grade,num:data.num,csrf:data.csrf,revision:state.revision,op,
         id:item.id||0,version:item.version||0,note:item.note||'',color:item.color||''};
-      if(!item.id){fields.quote=item.quote;fields.start=item.start;}
+      fields.quote=item.quote;fields.start=item.start;
       status.textContent='';
       try{
-        const result=await post('/notes',fields);
+        const result=window.Sync57?await Sync57.send('notes',fields):await post('/notes',fields);
+        window.Sync57?.keep('margin.'+data.grade+'.'+data.num+'.'+item.start,null);
+        if(result.queued){if(dialog)dialog.close();PS.toast(result.message);return}
         state=result;render();
         if(dialog)dialog.close();
         if(previous<0)window.scrollBy(0,article.getBoundingClientRect().top-previous);
@@ -403,6 +405,11 @@
       const d=modal(item.id?'Sửa ghi chú':'Thêm ghi chú');
       const quote=$('div','selection-quote',item.quote);
       const area=$('textarea');area.maxLength=1500;area.value=item.note||'';
+      const scratch='margin.'+data.grade+'.'+data.num+'.'+item.start;
+      if(window.Sync57?.local('restore',true)){
+        area.value=Sync57.local(scratch,area.value);
+        area.oninput=()=>Sync57.keep(scratch,area.value);
+      }
       area.placeholder='Viết điều bạn muốn nhớ…';
       area.setAttribute('aria-label','Ghi chú riêng');
       const colors=$('div','note-colors');

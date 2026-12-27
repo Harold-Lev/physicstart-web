@@ -136,16 +136,16 @@ def document(title, body, page="", theme="light"):
     from hub import ui_links
     theme = 'dark' if theme == 'dark' else 'light'
     color = '#131c2b' if theme == 'dark' else '#fbfaf6'
-    kit='<link rel="stylesheet" href="/kit.css?v=52"><script defer src="/kit.js?v=52"></script>' if page in ('tools-page','tutor','theory','lab','book-page') else ''
-    reading='<script defer src="/reading.js?v=52"></script>' if page in ('theory','tutor') else ''
-    settings_js = '<script defer src="/settings.js?v=52"></script>' if page == 'settings' else ''
-    workspace='<script defer src="/workspace.js?v=52"></script>' if page in ('theory','admin') else ''
+    kit='<link rel="stylesheet" href="/kit.css?v=57"><script defer src="/kit.js?v=57"></script>' if page in ('tools-page','tutor','theory','lab','book-page') else ''
+    reading='<script defer src="/reading.js?v=57"></script>' if page in ('theory','tutor') else ''
+    settings_js = '<script defer src="/settings.js?v=57"></script>' if page == 'settings' else ''
+    workspace='<script defer src="/workspace.js?v=57"></script>' if page in ('theory','admin') else ''
     return f"""<!doctype html>
 <html lang="vi" data-theme="{theme}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="{color}">
 <title>{escape(title)} · PhysicStart</title>
-<link rel="icon" href="/bulb192.png"><link rel="manifest" href="/app.webmanifest"><link rel="apple-touch-icon" href="/bulb192.png"><script defer src="/offline.js?v=52"></script>
+<link rel="icon" href="/bulb192.png"><link rel="manifest" href="/app.webmanifest"><link rel="apple-touch-icon" href="/bulb192.png"><script defer src="/offline.js?v=57"></script>
 <link rel="preload" href="/ink.woff?v=4" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="/theme.css?v=52">
-<link rel="stylesheet" href="/five.css?v=52"><script defer src="/five.js?v=52"></script><script defer src="/site.js?v=52"></script>{workspace}{settings_js}{reading}{kit}</head><body class="{page}">{body}<footer id="foot5">PhysicStart v5.2 · {ui_links()}</footer></body></html>"""
+<link rel="stylesheet" href="/theme.css?v=57">
+<link rel="stylesheet" href="/five.css?v=57"><script defer src="/five.js?v=57"></script><link rel="stylesheet" href="/platform57.css?v=57"><script defer src="/sync57.js?v=57"></script><script defer src="/site.js?v=57"></script>{workspace}{settings_js}{reading}{kit}<script defer src="/desk57.js?v=57"></script><script defer src="/command57.js?v=57"></script><script defer src="/personal57.js?v=57"></script></head><body class="{page}">{body}<footer id="foot5">PhysicStart v5.7 · {ui_links()}</footer></body></html>"""

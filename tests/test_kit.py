@@ -56,6 +56,8 @@ class Tools(unittest.TestCase):
         self.assertEqual(len(json.loads(a.req('/export'))['tools']),4)
         manage.backup(self.path/'z.zip');manage.restore(self.path/'z.zip',self.path/'restored')
         os.environ['PHYSICSTART_DATA']=str(self.path/'restored')
+        call(self.b,status=403)
+        a.login('student',self.pw);self.b.login('student',self.pw);self.other.login('second',self.pw)
         self.assertEqual(len(call(self.b)['items']),2)
         self.assertEqual(len(json.loads(a.req('/export'))['tools']),4)
         a.req('/settings',dict(op='delete',current=self.pw,confirm='delete',csrf=a.csrf),303)

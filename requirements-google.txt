@@ -1,0 +1,2 @@
+# Optional. Only the Google OpenID Connect Web client requires this package.
+PyJWT[crypto]>=2.10.1,<3

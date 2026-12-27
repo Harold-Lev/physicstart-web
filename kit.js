@@ -9,11 +9,12 @@ const id=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString
 const clone=o=>JSON.parse(JSON.stringify(o));
 function recall(k,def){
   if(k in mem)return clone(mem[k]);
-  try{if(!guest)return JSON.parse(sessionStorage.getItem(prefix+k))??def}catch{}
+  try{if(!guest)return JSON.parse(sessionStorage.getItem(prefix+k))??(window.Sync57?.local('restore',true)&&(k!=='cards'||Sync57.local('allowCards'))?Sync57.local(k,def):def)}catch{}
   return def;
 }
 function store(k,v){
   if(guest){mem[k]=clone(v);return}
+  if(window.Sync57?.local('restore',true)&&(k!=='cards'||Sync57.local('allowCards')))Sync57.keep(k,v);
   try{sessionStorage.setItem(prefix+k,JSON.stringify(v))}
   catch{mem[k]=clone(v);toast('Thiếu chỗ lưu bản nháp. Hãy lưu vào tài khoản hoặc xuất tệp trước khi đóng.',true)}
 }
@@ -53,7 +54,7 @@ async function copy(s){
  try{await navigator.clipboard.writeText(String(s));toast('Đã sao chép.')}catch{prompt('Sao chép nội dung bên dưới',s)}
 }
 async function note(s){
- if(!s.trim()||guest||!navigator.onLine)return toast('Cần nội dung và kết nối với tài khoản để lưu ghi chú.',true);
+ if(!s.trim()||guest)return toast('Cần nội dung và kết nối với tài khoản để lưu ghi chú.',true);
  if(await post('free',{note:s}))toast('Đã thêm vào Sổ tay → Ghi chú tự do.');
 }
 function download(name,data,type='text/csv;charset=utf-8'){
@@ -62,7 +63,7 @@ function download(name,data,type='text/csv;charset=utf-8'){
 }
 function png(canvas,name){canvas.toBlob(blob=>blob?download(name+'.png',blob):toast('Không tạo được ảnh.',true))}
 function request(tool,op,data={},quiet=false){
- if(guest||!navigator.onLine)return Promise.resolve(null);
+ if(guest||!navigator.onLine&&op!=='write')return Promise.resolve(null);
  return post(op,{tool,...data},quiet,'/tools-data');
 }
 const status=(s,t)=>{s.textContent=t;s.classList.toggle('bad',t.startsWith('Không'))};
@@ -121,7 +122,7 @@ function library(k,root,blank,render){
      if(confirm('Tài liệu đã được thay đổi hoặc xóa. Lưu riêng thành bản sao để giữ cả hai?'))return save(book,true);
    }else if(r?.saved){
      doc.version++;doc.dirty=change!==stamp;
-     status(msg,doc.dirty?'Chưa đồng bộ':book?'Đã lưu · Sổ tay → Nội dung đã lưu':'Đã lưu');persist();
+     status(msg,r.queued?'Đã lưu trên máy · chờ đồng bộ':doc.dirty?'Chưa đồng bộ':book?'Đã lưu · Sổ tay → Nội dung đã lưu':'Đã lưu');persist();
    }else{
      doc.dirty=true;persist();status(msg,'Không thể đồng bộ · giữ bản nháp trong thẻ này');
    }
@@ -166,6 +167,7 @@ minimized.hidden=true;if(quick)($('.tutor .heading')||document.body).append(mini
 const close=()=>{
  minimized.hidden=true;document.body.classList.remove('kit-mini');
  box.hidden=true;document.body.classList.remove('kit-open');box.classList.remove('kfull');
+ window.activeTool57='';
  if(!quick){shelf.hidden=false;readiness();history.replaceState(null,'','/?p=tools')}
 };
 const full=()=>{box.classList.toggle('kfull');fit()};
@@ -201,7 +203,7 @@ async function readiness(){
  for(const b of all('[data-tool]')){
    const label=b.parentElement.querySelector('.available52');
    try{
-     const paths=files[b.dataset.tool].map(x=>'/'+x+'.js?v=52');
+     const paths=files[b.dataset.tool].map(x=>'/'+x+'.js?v=57');
      const ready=(await Promise.all(paths.map(p=>caches.match(p)))).every(Boolean);
      label.textContent=ready?'✓ Đã lưu để dùng ngoại tuyến':'Cần mở một lần khi có mạng';
      if(guest&&!ready)b.disabled=true;
@@ -210,10 +212,15 @@ async function readiness(){
 }
 function script(name){
  return cached[name]||(cached[name]=new Promise((resolve,reject)=>{
-   const s=el('script');s.src='/'+name+'.js?v=52';s.onload=resolve;s.onerror=()=>{delete cached[name];reject(Error('Chưa tải được công cụ. Hãy kết nối mạng rồi thử lại.'))};document.head.append(s);
+   const s=el('script');s.src='/'+name+'.js?v=57';s.onload=resolve;s.onerror=()=>{delete cached[name];reject(Error('Chưa tải được công cụ. Hãy kết nối mạng rồi thử lại.'))};document.head.append(s);
  }));
 }
 async function open(k,data){
+ window.activeTool57=k;
+ if(data&&args.get('pane')==='1'&&top!==self&&parent.Desk57&&current&&k!==current){
+   const item={v:1,target:k,text:String(data.text??data.expr??data.value??data.back??''),...data};
+   parent.Desk57.open(Route57.href(k),names[k],true,item);return;
+ }
  if(!Object.hasOwnProperty.call(names,k))return toast('Công cụ đang tạm đóng.');
  document.body.classList.remove('kit-mini');minimized.hidden=true;
  const turn=++seq;current=k;picker.value=k;box.hidden=false;document.body.classList.add('kit-open');
@@ -235,7 +242,7 @@ async function open(k,data){
  if(seq!==turn)return;
  if(data)views[k].api?.receive?.(data);
  views[k].api?.wake?.();fit();
- if(!quick)box.scrollIntoView({block:'start'});
+ if(!quick&&!args.has('pane'))box.scrollIntoView({block:'start'});
 }
 const recent=()=>{
  const dest=$('#recent52');if(!dest)return;
@@ -298,6 +305,6 @@ if(quick){
 }else{
  recent();readiness();
  for(const b of all('[data-tool]'))b.onclick=()=>open(b.dataset.tool);
- if(args.get('tool'))open(args.get('tool'));
+ if(args.get('tool'))open(args.get('tool'),args.get('newcard')==='1'?{front:'',back:''}:undefined);
 }
 })();

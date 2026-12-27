@@ -114,6 +114,8 @@ def attach(db,uid):
         upgrade.pupil(db)
         upgrade.private_index(db)
         upgrade.tools(db)
+    from platform57.schema import ensure
+    ensure(db,"pupil")
 
 def get(db,key,default=None):
     row=db.execute("SELECT v FROM config WHERE k=?",(key,)).fetchone()
@@ -213,6 +215,8 @@ def accounts():
         import upgrade
         upgrade.system(db)
         upgrade.performance(db)
+        from platform57.schema import ensure
+        ensure(db,"main")
         return db
     except Exception:
         db.close()

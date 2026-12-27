@@ -88,6 +88,9 @@ def danger_zone(user, blocked, confirm, error):
 
 def view(db, user, cfg, query, password_error='', delete_error=''):
     import recovery,hub
+    from platform57 import policy,security
+    from storage import attach
+    if 'pupil' not in [r[1] for r in db.execute('PRAGMA database_list')]:attach(db,user['id'])
     r=hub.person(db,user['id'])
     email_notice=dict(sent='Đã gửi mã xác thực.',failed='Chưa gửi được. Kiểm tra địa chỉ, liên kết hiện tại và thử lại sau 60 giây.',invalid=recovery.bad,linked='Đã xác thực và liên kết email.').get(query.get('email'),'')
     import kit
@@ -133,8 +136,11 @@ def view(db, user, cfg, query, password_error='', delete_error=''):
         </section>
     </div>
     {hub.panel('<h2>Chế độ đọc</h2>'+hub.reader(r))}
+    <section class="paper panel5" id="style57"><h2>Giao diện và khả năng đọc</h2><p>Chọn mẫu để xem trước. Điều chỉnh cỡ chữ, giãn dòng và chiều rộng trong Chế độ đọc phía trên.</p></section>
+    <section class="paper panel5" id="keys57"><h2>Phím tắt</h2></section>
     <h2>Tài khoản và bảo mật</h2>
-    {kit.usage(user['id'],cfg)}
+    {policy.meter(db,user,cfg)}
+    <p>Giới hạn riêng cho công cụ · {cfg['tool_kb']} KiB</p>
     <section id="email"  class="paper preference-card"><p role="status">{email_notice}</p>{recovery.panel(db,user)}</section>
     <section class="paper preference-card password-card"  id="password">
         <h2>{icon('lock')}Đổi mật khẩu</h2>
@@ -149,6 +155,7 @@ def view(db, user, cfg, query, password_error='', delete_error=''):
             </div>
         </form>
     </section>
+    {security.panel(db,user,query)}
     {hub.sessions(db,user)}
     <h2>Dữ liệu cá nhân</h2>{hub.controls()}
     {danger_zone(user, last_admin(db, user), confirm, delete_error)}

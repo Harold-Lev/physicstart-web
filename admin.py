@@ -281,6 +281,9 @@ def users(db,user,a):
             with closing(sqlite3.connect(uri,uri=True)) as pupil:
                 rows=list(pupil.execute('''SELECT b,count(DISTINCT i),count(*),sum(ok) FROM log GROUP BY b'''))
         out=table(['Bài','Số câu đã làm','Lượt làm','Lượt đúng'],rows)
+        size=student_path(uid).stat().st_size if student_path(uid).exists() else 0
+        photo=db.execute('SELECT coalesce(max(length(avatar)),0) FROM preferences WHERE uid=?',(uid,)).fetchone()[0]
+        out+=f'<p>Tệp cá nhân · {size/1024:.1f} KiB. Ảnh · {photo/1024:.1f} KiB.</p>'
         if row['role']=='student':
             out+=form(user,'users',uid=uid)+"""<label>Mật khẩu tạm thời
             <input type="password" name="password" autocomplete="new-password" minlength="10" maxlength="128" required></label>
@@ -415,6 +418,15 @@ def handle(db,user,a,fields):
     if tab not in TABS:
         raise Problem('Không có mục này.',404)
     import dashboard,support,editions
+    if tab=='settings':
+        from platform57 import policy
+        if a.get('op')=='module' and fields:return policy.configure(db,user,a)
+        if a.get('op')=='quota' and fields:
+            q=int(a['quota'])
+            if not 256<=q<=65536:raise Problem('Kiểm tra hạn mức.')
+            put(db,'quota57',q)
+            audit(db,user['name'],'Hạn mức KiB',q)
+            return '/admin?tab=settings&saved=1#modules57'
     if tab=='health':
         import health
         if fields is not None:return health.test_mail(db,a)
@@ -467,7 +479,7 @@ def handle(db,user,a,fields):
     elif tab=='users':
         body=users(db,user,a)
     elif tab=='settings':
-        body=configuration(db,user)
+        body=configuration(db,user)+policy.admin_panel(db,user)
     elif tab=='csv':
         if a.get('sample') in KINDS:
             name=a['sample']+'.csv'

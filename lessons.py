@@ -12,7 +12,7 @@ from variants import norm,issue
 from drawings import icon, brand, document, account_link
 from storage import get,FEATURES,EXERCISES_PAUSED
 
-NAV={'home':'Trang chủ',**FEATURES,'tools':'Công cụ học tập','book':'Sổ tay của tôi','feedback':'Góp ý'}
+NAV={'home':'Trang chủ',**FEATURES,'workspace':'Workspace','tools':'Công cụ học tập','book':'Sổ tay của tôi','feedback':'Góp ý'}
 
 def url(p, **kw):
     return '/?' + h(urlencode(dict(p=p, **kw)))
@@ -117,7 +117,8 @@ def home(latest,cat,cfg,db,user):
     cards.insert(0,feature('theory','bulb','Xem lý thuyết','Lớp 10–12','gold',
         'Theo từng chương, kèm công thức, sơ đồ tư duy và ghi chú riêng.',''))
     main=[cards[i] for i,k in [(0,'theory'),(2,'tutor'),(1,'lab')] if cfg[k]]
-    main.insert(1,feature('book','book','Mở sổ tay','Cá nhân','blue','Tìm lại ghi chú, đoạn đánh dấu và nội dung đã lưu.',''))
+    if cfg.get('workspace',1):main.insert(0,feature('workspace','atom','Mở Workspace','Chia màn hình','gold','Đọc bài, hỏi Newton và làm nháp cùng lúc.',''))
+    if cfg.get('book',1):main.insert(1,feature('book','book','Mở sổ tay','Cá nhân','blue','Tìm lại ghi chú, đoạn đánh dấu và nội dung đã lưu.',''))
     if kit.enabled(cfg):main.insert(1,feature('tools','atom','Mở công cụ','Tự học','mint','Máy tính, đổi đơn vị, vẽ đồ thị, giấy nháp và thẻ ghi nhớ.',''))
     paused=' · '.join(link(k,NAV[k]+' · Đang cập nhật','small') for k in ('roadmap','practice') if cfg[k])
     return out+'<div class="stack">'+''.join(main)+'</div><div class="line5">'+paused+'</div>'+hub.history(db)

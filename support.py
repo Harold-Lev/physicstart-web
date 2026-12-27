@@ -99,7 +99,7 @@ def faq(db):
 def info(db,p):
     if p=='help':
         return panel('<input id="faq5" placeholder="Tìm câu hỏi…" type="search" aria-label="Tìm câu hỏi">'+''.join(f'<details><summary>{h(q)}</summary><p class="multiline">{h(a)}</p></details>' for _,q,a in faq(db)))
-    rows={'privacy':PRIVACY,'terms':TERMS,'about':list(json.loads(get(db,'about',json.dumps(ABOUT))).items())+[('Phiên bản','PhysicStart Web v5.2')]}[p]
+    rows={'privacy':PRIVACY,'terms':TERMS,'about':list(json.loads(get(db,'about',json.dumps(ABOUT))).items())+[('Phiên bản','PhysicStart Web v5.7')]}[p]
     return ''.join(panel(f'<h2>{h(title)}</h2><p class="multiline">{h(text)}</p>') for title,text in rows)
 def editor(db,u):
     pre='<form method="post" action="/admin">'+hidden(csrf=u['csrf'],tab='helpdesk')

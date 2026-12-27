@@ -1,7 +1,7 @@
 'use strict';
-const build='ps-shell-5.2.0',books='ps-public-lessons';
-const extra=['math52','calc','unitdata','units','csv52','graph','pad','flash'].map(k=>'/'+k+'.js?v=52');
-const assets=['/tools-offline.html','/kit.css?v=52','/kit.js?v=52','/five.js?v=52','/offline.html','/app.webmanifest','/bulb192.png','/bulb512.png','/theme.css?v=52','/five.css?v=52','/ink.woff?v=4','/notation.woff?v=46','/offline.js?v=52'];
+const build='ps-shell-5.7.0',books='ps-public-lessons';
+const extra=['math52','calc','unitdata','units','csv52','graph','pad','flash'].map(k=>'/'+k+'.js?v=57');
+const assets=['/tools-offline.html','/kit.css?v=57','/kit.js?v=57','/five.js?v=57','/offline.html','/app.webmanifest','/bulb192.png','/bulb512.png','/theme.css?v=57','/five.css?v=57','/ink.woff?v=4','/notation.woff?v=46','/offline.js?v=57'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const cache=await caches.open(build);
   await cache.addAll(assets.map(url=>new Request(url,{credentials:'omit',cache:'reload'})));
@@ -18,8 +18,8 @@ self.addEventListener('fetch',e=>{
     e.respondWith((async()=>await (await caches.open(books)).match(req)||await caches.match('/offline.html'))());return;
   }
   // Old downloaded lessons contain the release number from the day they were saved.
-  if(['/theme.css','/five.css','/offline.js'].includes(u.pathname)&&/^\?v=(50|51)$/.test(u.search)){
-    e.respondWith((async()=>await caches.match(u.pathname+'?v=52',{cacheName:build})||fetch(req))());return;
+  if(['/theme.css','/five.css','/offline.js'].includes(u.pathname)&&/^\?v=(50|51|52)$/.test(u.search)){
+    e.respondWith((async()=>await caches.match(u.pathname+'?v=57',{cacheName:build})||fetch(req))());return;
   }
   if(assets.includes(u.pathname+u.search)){
     e.respondWith((async()=>await caches.match(req,{cacheName:build})||fetch(req))());return;

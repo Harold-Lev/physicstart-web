@@ -114,3 +114,52 @@
 - Tệp thay đổi gồm README.md, support.py.
 - Đang thực hiện và còn lại — Đã đối chiếu bản cập nhật trên nền sạch, 34 kiểm thử Python, bốn nhóm Node, trình duyệt HTTPS, 84 phép đo hiển thị và 7 phép đo Admin. Hoàn thành ảnh hướng dẫn, PDF và CSV. Bổ sung mô tả quyền riêng tư. Chạy lại kiểm tra gói cuối trước bàn giao.
 - Giới hạn và lỗi — Giới hạn còn lại ghi trong Bao-cao-kiem-thu-v5.2.md. Không triển khai thật, không gửi thư thật.
+# PhysicStart 5.7 · Nhật ký nâng cấp từ 5.2
+
+## Mốc 1 · Khảo sát v5.2
+
+- Tệp thay đổi gồm BASE52.md, platform57/__init__.py.
+- Đang thực hiện và còn lại — Lập bản đồ và chạy đạt 34 kiểm thử Python, 4 nhóm Node. Tiếp theo thêm phân hệ nền tảng và API.
+- Giới hạn và lỗi — Thử nghiệm trên bản sao riêng.
+
+## Mốc 2 · v5.3 · Nền tảng
+
+- Tệp thay đổi gồm account.py, admin.py, hub.py, lessons.py, lookup.py, platform57/api.py, platform57/policy.py, platform57/schema.py, settings_page.py, storage.py, tests/test_platform.py, webapp.py.
+- Đang thực hiện và còn lại — API v1, di trú hai cấp, chính sách tính năng, hạn mức. 37 bài Python đạt. Tiếp theo đồng bộ và giao diện dọn dữ liệu.
+- Giới hạn và lỗi — Đã sửa trường hợp tài khoản chưa có ảnh. Chưa thử tải hệ thống thật.
+
+## Mốc 3 · v5.4 · Đồng bộ
+
+- Tệp thay đổi gồm drawings.py, five.js, flash.js, health.py, hub.py, kit.js, kit.py, offline.html, offline.js, offline.py, platform57.css, support.py, sw.js, sync57.js, tests/test_platform.py, tests/test_study.py, tests/test_web.py, tools-offline.html, webapp.py, workspace.js.
+- Đang thực hiện và còn lại — IndexedDB theo tài khoản, batch, thay đổi và khôi phục. Đạt 4 bài nền tảng và kịch bản mất mạng, mở lại, tính 12+34 trên Chromium. Tiếp theo bảo mật.
+- Giới hạn và lỗi — Mở lại dữ liệu riêng cần xác thực. Chưa thử thiết bị thật.
+
+## Mốc 4 · v5.5 · Tài khoản và khôi phục
+
+- Tệp thay đổi gồm .gitignore, hub.py, manage.py, platform57/google.py, platform57/security.py, settings_page.py, tests/test_auth57.py, tests/test_kit.py, tests/upgrade47.py, tests/upgrade50.py, tests/upgrade52.py, tests/upgrade57.py, webapp.py.
+- Đang thực hiện và còn lại — OTP theo mục đích, thiết bị, cảnh báo, OAuth tùy chọn và backup có dấu kiểm. Ba bài xác thực đạt. Đã di trú 5.2, phục hồi sang thư mục mới và kiểm tra dữ liệu. Tiếp theo Workspace.
+- Giới hạn và lỗi — Google mô phỏng giao thức trong kiểm thử. Gmail thật không bị truy cập. Các phiên phải đăng nhập lại sau khôi phục.
+
+## Mốc 5 · v5.6 · Workspace
+
+- Tệp thay đổi gồm command57.js, desk57.js, drawings.py, hub.py, kit.js, lessons.py, platform57.css, platform57/workspace.py, tests/test_platform.py, webapp.py.
+- Đang thực hiện và còn lại — Hai vùng, sáu mẫu, tab, lệnh nhanh, trao đổi. Kiểm thử tuyến và lưu bố cục, chuyển vùng không mất bản nháp, lệnh máy tính và bố cục 390px đạt. Tiếp theo cá nhân hóa.
+- Giới hạn và lỗi — Kéo thả phụ thuộc thiết bị, có phương án qua nút. Một tab mỗi loại công cụ.
+
+## Mốc 6 · v5.7 · Cá nhân hóa
+
+- Tệp thay đổi gồm desk57.js, drawings.py, graph.js, personal57.js, platform57.css, settings_page.py, webapp.py.
+- Đang thực hiện và còn lại — Giao diện, trang chủ, khả năng đọc, đọc to và phím tắt. Đạt 42 bài Python, kiểm tra chọn và lưu Xanh dịu trên Chromium. Tiếp theo kiểm thử tích hợp và hiệu năng.
+- Giới hạn và lỗi — Đã bổ sung kiểm tra đích sự kiện phím ngoài DOM. Giọng đọc phụ thuộc trình duyệt, chưa thẩm định WCAG.
+
+## Mốc 7 · Kiểm thử và tối ưu
+
+- Tệp thay đổi gồm .github/workflows/check.yml, admin.py, desk57.js, five.js, flash.js, health.py, hub.py, journal.py, personal57.js, platform57/api.py, platform57/google.py, platform57/policy.py, platform57/schema.py, platform57/security.py, platform57/workspace.py, requirements-google.txt, settings_page.py, sync57.js, tests/bench57.py, tests/load57.py, tests/test_auth57.py, tests/test_platform.py, tests/workspace57.js, webapp.py, workspace.js.
+- Đang thực hiện và còn lại — 46 bài Python, kiểm thử chuyển bản, 4 nhóm JavaScript, 784 phép đo chiều rộng, tình huống mất mạng và xung đột, phép đo 1.536 request đồng thời theo 8 luồng đã hoàn tất. Tiếp theo tài liệu, đóng gói và đối chiếu.
+- Giới hạn và lỗi — Vẫn tốn thêm dung lượng và thời gian phản hồi trung bình. Kiểm thử giả lập cục bộ, chưa có xác nhận Google hoặc PythonAnywhere thật.
+
+## Mốc 8 · Đóng gói và bàn giao
+
+- Tệp thay đổi gồm Kien-truc-ky-thuat-PhysicStart-v5.7.md, README.md, tests/bench57.py.
+- Đang thực hiện và còn lại — Đã thử cài trực tiếp trên v5.2 sạch và đối chiếu từng tệp với gói đầy đủ. Đạt 46 bài Python, 4 nhóm Node, di trú lặp, phục hồi, 24.576 yêu cầu thử trên 8 luồng. Đã chuẩn bị hướng dẫn nâng cấp, Google, Workspace và tài liệu kỹ thuật. Báo cáo và mã kiểm của hai ZIP được bàn giao riêng. Bước tiếp theo của chủ dự án là sao lưu trước khi triển khai.
+- Giới hạn và lỗi — Chưa đẩy GitHub hoặc cập nhật website thật. Chưa kiểm chứng Gmail và đăng nhập Google thật, thiết bị vật lý hay CI từ xa. Xem giới hạn trong báo cáo.

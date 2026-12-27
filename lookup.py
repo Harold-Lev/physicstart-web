@@ -79,7 +79,7 @@ def search(db,a,cfg):
         text='Công cụ học tập '+name+' '+kit.DETAILS[key][0]+' '+dict(calc='calculator',flash='thẻ ghi nhớ flashcard',pad='vẽ hình',units='SI',graph='hàm số đồ thị')[key]
         if tokens and all(x in norm(text) for x in tokens):include((g,'tool',name,text,'/?p=tools&tool='+key))
     for i in sorted(possible or []):include(*rows[i])
-    if k in ('note','saved','',None):
+    if cfg.get('book',1) and k in ('note','saved','',None):
         for row in db.execute('SELECT * FROM margin WHERE removed=0'):
             text=row['quote']+' '+row['note']
             source_tokens=norm(text).split()

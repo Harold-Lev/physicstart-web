@@ -1,20 +1,28 @@
-# PhysicStart Web v5.2
+# PhysicStart Web v5.7
 
-Ứng dụng WSGI thuần Python 3.10 trở lên, cơ sở dữ liệu SQLite. Không cần cài thêm thư viện chạy web. Đọc tài liệu HTML đi kèm gói phát hành trước khi nâng cấp.
+Ứng dụng WSGI thuần Python 3.10 trở lên, cơ sở dữ liệu SQLite. Đăng nhập thông thường hoạt động với thư viện chuẩn. Chỉ cần requirements-google.txt khi bật đăng nhập Google riêng hoặc muốn chạy đủ kiểm thử OIDC. Đọc tài liệu HTML đi kèm gói phát hành trước khi nâng cấp.
 
-## Từ v5.0
+## Từ v5.2
 
 1. Ghi lại commit, phiên bản Python, đường dẫn WSGI và giá trị PHYSICSTART_DATA đang dùng. Trong Quản trị → Sao lưu, tải bản sao về máy và giữ kín.
 2. Giải nén gói Update vào thư mục gốc của repository, giữ nguyên các thư mục con. Đưa thay đổi lên nhánh triển khai. Không đưa bất kỳ tệp tài khoản, bản sao lưu hay OAuth nào vào Git. Không có tệp phải xóa.
 3. Trong Bash, chạy lệnh dưới rồi bấm Web → Reload khi Git thành công.
 
 ~~~bash
-cd /home/PhysicStart/physicstart-web && git pull --ff-only
+cd ~/physicstart-web && git pull --ff-only
 ~~~
 
-Bảng hệ thống nâng cấp tự động khi ứng dụng truy cập SQLite. Tệp học sinh được bổ sung cấu trúc khi truy cập lần đầu. Giữ nguyên thư mục dữ liệu bên ngoài thư mục mã nguồn. Phục hồi v5.0 cần bản sao dữ liệu trước nâng cấp cùng mã nguồn tương ứng.
+Bảng hệ thống nâng cấp tự động khi ứng dụng truy cập SQLite. Tệp học sinh được bổ sung cấu trúc khi truy cập lần đầu. Giữ nguyên thư mục dữ liệu bên ngoài thư mục mã nguồn. Phục hồi v5.2 cần bản sao dữ liệu trước nâng cấp cùng mã nguồn tương ứng.
 
-## Cấu trúc v5.2
+## Những phần bổ sung trong v5.7
+
+- Đọc Kien-truc-ky-thuat-PhysicStart-v5.7.md để tra cứu các API, bảng mới, phiên bản, giới hạn và cách mở rộng. BASE52.md ghi lại kiến trúc trước khi nâng cấp. PROGRESS.md chứa nhật ký theo mốc.
+- platform57 tách chính sách chức năng, nâng cấp SQLite, API v1, bảo mật, Google Sign-In và Workspace. API cũ vẫn phục vụ các màn hình tương thích. Cài đặt có thêm mục bảo mật và đồng bộ.
+- sync57.js lưu thao tác hợp lệ theo tài khoản, bảo vệ bản nháp và xử lý xung đột. desk57.js và command57.js mở các màn hình học hiện có trong Workspace. personal57.js và platform57.css bổ sung giao diện, trang chủ, đọc to và phím tắt.
+- Tệp cấu hình đăng nhập Google nằm riêng bên ngoài mã nguồn. Tính năng này mặc định tắt. Xem Huong-dan-Google-Sign-In.html. Không chạy lại trình cấp quyền Gmail khi nâng cấp.
+- Nên đồng bộ xong trên từng thiết bị trước khi chuyển phiên bản. Đóng các tab cũ sau khi lưu xong. Chỉ khôi phục dữ liệu từ bản sao đã kiểm tra vào một thư mục mới.
+
+## Các thành phần được giữ từ v5.2
 
 - kit.py, kit.js, kit.css quản lý năm công cụ, quyền sử dụng, bản nháp, điều hướng và đồng bộ. Mỗi tài liệu, thẻ hay bộ thẻ có phiên bản độc lập trong bảng riêng toolbox. Máy chủ kiểm tra phiên, CSRF và hạn mức trước khi ghi.
 - math52.js nhận biểu thức số. calc.js và graph.js dùng chung bộ phân tích này. unitdata.js cung cấp nhóm đơn vị cho units.js. pad.js vẽ và xuất PDF. flash.js tính lịch theo UTC+7. Hai mô-đun dùng CSV chung là flash.js và graph.js. Bộ nhập bài tập vẫn độc lập.
@@ -37,7 +45,9 @@ Bảng hệ thống nâng cấp tự động khi ứng dụng truy cập SQLite.
 python3 -B -m unittest discover -s tests -v
 python3 -B tests/upgrade50.py /duong/dan/ma-nguon-v4.7
 python3 -B tests/upgrade52.py /duong/dan/ma-nguon-v5.0
-python3 -B tests/bench52.py
+python3 -B tests/upgrade57.py /duong/dan/ma-nguon-v5.2
+python3 -B tests/bench57.py
+python3 -B tests/load57.py
 node tests/test_map.cjs
 node tests/math52.cjs
 node tests/graph52.cjs
@@ -48,7 +58,7 @@ Node chỉ dùng khi kiểm thử JavaScript trên máy phát triển. Mọi bà
 
 ## Cài đặt cá nhân
 
-- **Giao diện.** Bấm vào hình minh họa Sáng hoặc Tối. Giao diện đổi ngay, tự lưu theo tài khoản và áp dụng khi mở trang trên thiết bị khác. Nếu lưu thất bại, giao diện trở về lựa chọn trước đó.
+- **Giao diện.** Mở Giao diện và khả năng đọc. Chọn một trong tám mẫu, xem trước và lưu. Kiểm tra mục Đồng bộ trước khi đổi thiết bị.
 - **Ảnh đại diện.** Bấm Chọn ảnh, kiểm tra khung tròn rồi Lưu ảnh hoặc Hủy. Chọn JPG, PNG hoặc WebP tối đa 12 MB và 40 triệu điểm ảnh. Trình duyệt cắt giữa và thu ảnh thành PNG vuông 160 × 160 px trước khi gửi. Ứng dụng chỉ giữ ảnh hiện tại trong bảng preferences. Tính năng này cần JavaScript.
 - **Đổi mật khẩu.** Nhập mật khẩu hiện tại, mật khẩu mới 10–128 ký tự và xác nhận mật khẩu mới. Dùng nút hình mắt để kiểm tra từng ô. Sau khi đổi, mọi phiên đăng nhập đều kết thúc. Nếu quản trị viên cấp mật khẩu tạm, người dùng vẫn phải đổi mật khẩu trước khi truy cập tính năng khác.
 - **Xóa tài khoản.** Khi bấm Xóa tài khoản, đọc cảnh báo và kiểm tra lại tên tài khoản. Chọn Hủy để giữ nguyên. Để xóa, nhập đúng mật khẩu hiện tại rồi bấm Xóa vĩnh viễn. Quản trị viên cuối cùng đang hoạt động cần cấp quyền cho một người khác trước khi xóa tài khoản của mình.
@@ -57,7 +67,7 @@ Node chỉ dùng khi kiểm thử JavaScript trên máy phát triển. Mọi bà
 
 Yêu cầu xóa chỉ áp dụng cho tài khoản đang đăng nhập. Tài khoản, ảnh, tùy chọn, phiên đăng nhập, ghi chú, dữ liệu công cụ, lượt làm bài, lịch sử trò chuyện và hoạt động riêng sẽ bị xóa khỏi hệ thống đang chạy. Tên tài khoản trong nhật ký quản trị được ẩn. Tài liệu chung, số liệu tổng hợp không gắn danh tính và tài khoản khác được giữ lại. Đăng ký lại cùng tên sẽ tạo hồ sơ trống.
 
-Không thể hoàn tác bằng giao diện. Các bản sao lưu đã tải xuống trước đó vẫn có thể chứa dữ liệu cũ. Bảo quản chúng riêng tư. Phục hồi một bản sao cũ có thể đưa trở lại cả tài khoản đã xóa và làm mất thay đổi sau thời điểm sao lưu. Khi cần quay lại v5.0, sao lưu hiện trạng và xem phần khôi phục trong hướng dẫn HTML.
+Không thể hoàn tác bằng giao diện. Các bản sao lưu đã tải xuống trước đó vẫn có thể chứa dữ liệu cũ. Bảo quản chúng riêng tư. Phục hồi một bản sao cũ có thể đưa trở lại cả tài khoản đã xóa và làm mất thay đổi sau thời điểm sao lưu. Khi cần quay lại v5.2, sao lưu hiện trạng và xem phần khôi phục trong hướng dẫn HTML.
 
 ## Hướng dẫn cho Admin
 
@@ -76,7 +86,7 @@ Không thể hoàn tác bằng giao diện. Các bản sao lưu đã tải xuố
 1. Mở một bài trong **Lý thuyết**. Chạm hoặc bấm vào từ gạch chân nét đứt để đọc nghĩa. Bấm **Đã hiểu** để đóng.
 2. Bôi chọn chữ bằng chuột hoặc nhấn giữ rồi kéo vùng chọn trên điện thoại. Chọn màu vàng, xanh lá, xanh dương, hồng hoặc tím để lưu ngay. Chọn **+ Ghi chú** để viết kèm lời nhắc. Có thể chọn **Bỏ màu** nếu chỉ muốn ghi chú.
 3. Bấm vào đoạn đã đánh dấu để đổi màu, sửa hoặc xóa. Nếu ghi chú nằm trên từ có định nghĩa, chọn mục muốn mở. Mục **Ghi chú của mình** ở đầu bài có nút **Tới đoạn**.
-4. Ghi chú lưu theo tài khoản, lớp và số bài. Cần kết nối mạng để lưu. Mỗi bài có tối đa 150 đánh dấu cho mỗi tài khoản. Mỗi vùng chọn tối đa 1.200 ký tự và mỗi ghi chú tối đa 1.500 ký tự. Khi văn bản thay đổi, hệ thống tìm lại đoạn trích. Nếu không thể xác định duy nhất, nội dung ghi chú vẫn còn trong danh sách.
+4. Ghi chú lưu theo tài khoản, lớp và số bài. Trong trang đã mở, trình duyệt hỗ trợ IndexedDB có thể giữ tạm thao tác khi mất mạng. Cần mạng và phiên đúng tài khoản để lưu lên máy chủ. Mỗi bài có tối đa 150 đánh dấu cho mỗi tài khoản. Mỗi vùng chọn tối đa 1.200 ký tự và mỗi ghi chú tối đa 1.500 ký tự. Khi văn bản thay đổi, hệ thống tìm lại đoạn trích. Nếu không thể xác định duy nhất, nội dung ghi chú vẫn còn trong danh sách.
 5. Người khác không thấy các ghi chú này trên trang học. Bản sao lưu hệ thống chứa cả dữ liệu cá nhân, nên Admin cần giữ bản sao ở nơi riêng tư.
 
 ## Khôi phục vào thư mục mới
@@ -84,7 +94,8 @@ Không thể hoàn tác bằng giao diện. Các bản sao lưu đã tải xuố
 Dùng thư mục đích chưa tồn tại. Sau khi kiểm tra bản sao, đổi PHYSICSTART_DATA trong cấu hình WSGI nếu cần rồi Reload.
 
 ```bash
-python3 manage.py restore /duong/dan/backup.zip /duong/dan/thu-muc-khoi-phuc-moi
+python3 -B manage.py verify /duong/dan/backup.zip
+python3 -B manage.py restore /duong/dan/backup.zip /duong/dan/thu-muc-khoi-phuc-moi
 ```
 
 Phông notation.woff là một tập con của DejaVu Sans cho ký hiệu khoa học. Thông báo bản quyền và giấy phép được giữ trong bảng tên của phông.

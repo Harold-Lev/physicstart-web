@@ -91,7 +91,7 @@ def api(db,f,cfg):
         ids=f['ids'].split(',')
         require(1<=len(ids)<=100 and all(valid_id(x) or x=='pref-'+tool for x in ids))
         q=','.join('?' for _ in ids)
-        rows=db.execute(f'SELECT id,kind,title,version,body FROM toolbox WHERE tool=? AND id IN ({q})',(tool,*ids))
+        rows=db.execute(f'SELECT id,kind,title,version,stamp,body FROM toolbox WHERE tool=? AND id IN ({q})',(tool,*ids))
         return dict(items=[dict(r,body=json.loads(r['body'])) for r in rows])
     require(op=='write')
     try:changes=json.loads(f['changes'])
