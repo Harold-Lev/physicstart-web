@@ -163,3 +163,61 @@
 - Tệp thay đổi gồm Kien-truc-ky-thuat-PhysicStart-v5.7.md, README.md, tests/bench57.py.
 - Đang thực hiện và còn lại — Đã thử cài trực tiếp trên v5.2 sạch và đối chiếu từng tệp với gói đầy đủ. Đạt 46 bài Python, 4 nhóm Node, di trú lặp, phục hồi, 24.576 yêu cầu thử trên 8 luồng. Đã chuẩn bị hướng dẫn nâng cấp, Google, Workspace và tài liệu kỹ thuật. Báo cáo và mã kiểm của hai ZIP được bàn giao riêng. Bước tiếp theo của chủ dự án là sao lưu trước khi triển khai.
 - Giới hạn và lỗi — Chưa đẩy GitHub hoặc cập nhật website thật. Chưa kiểm chứng Gmail và đăng nhập Google thật, thiết bị vật lý hay CI từ xa. Xem giới hạn trong báo cáo.
+
+# PhysicStart 6.0 · Phòng thí nghiệm tự do
+
+## Mốc 1 · Rà soát 145 tệp v5.7, tách tên dụng cụ
+
+- Tệp sửa ngoài nhật ký gồm lab60/names.mjs.
+- Kiểm thử — Python 3.13 đạt 45 ca, bỏ qua chữ ký khi thiếu PyJWT.
+- Giới hạn — ZIP gốc thiếu thẻ Google. Giữ nguyên drawings.py và kiểm tra bản vá cục bộ.
+- Tiếp theo — Dựng bàn và lưu phiên.
+
+## Mốc 2 · Canvas và bộ điều khiển, bản nháp IndexedDB, liên kết, khôi phục
+
+- Tệp sửa ngoài nhật ký gồm health.py, lab60/__init__.py, lab60/app.mjs, lab60/catalog.mjs, lab60/electric.mjs, lab60/field.mjs, lab60/files.mjs, lab60/light.mjs, lab60/liquid.mjs, lab60/mechanics.mjs, lab60/meters.mjs, lab60/particle.mjs, lab60/records.mjs, lab60/render.mjs, lab60/scene.mjs, lab60/thermal.mjs, lab60/waves.mjs, lessons.py, sw.js, webapp.py.
+- Kiểm thử — Cú pháp JS, thử tạo vật nối, undo và đọc schema.
+- Giới hạn — Đồ họa tạm và các bộ giải chưa hoạt động.
+- Tiếp theo — Cơ học, chất lỏng và đầu đo.
+
+## Mốc 3 · Newton, tiếp xúc, dây, dao động, thủy tĩnh và đầu đo
+
+- Tệp sửa ngoài nhật ký gồm lab60/liquid.mjs, lab60/mechanics.mjs, lab60/meters.mjs, lab60/scene.mjs, tests/lab60.mjs.
+- Kiểm thử — 7 đối chiếu gồm rơi, lực, lò xo, va chạm, cơ năng, chu kì và lực đẩy.
+- Giới hạn — Hình va chạm quy về đĩa, chưa thử toàn bộ liên kết.
+- Tiếp theo — Bộ giải nút điện.
+
+## Mốc 4 · Điện trường, giải MNA, DC, AC, tụ, cuộn cảm và biến áp
+
+- Tệp sửa ngoài nhật ký gồm lab60/electric.mjs, tests/lab60.mjs.
+- Kiểm thử — 12 V và 6 Ω, song song, KCL, RC hội tụ, ngắn mạch và nguồn xung đột.
+- Giới hạn — Mạch tuyến tính, đèn thuần trở, Euler lùi.
+- Tiếp theo — Sóng và quang hình.
+
+## Mốc 5 · Tổng sóng và dò tia qua bề mặt
+
+- Tệp sửa ngoài nhật ký gồm lab60/light.mjs, lab60/waves.mjs, tests/lab60.mjs.
+- Kiểm thử — Góc phản xạ, Snell và vận tốc sóng.
+- Giới hạn — Vân rời rạc theo bậc, sóng tuyến tính.
+- Tiếp theo — Nhiệt, từ và phân rã.
+
+## Mốc 6 · Trao đổi nhiệt, khí, từ trường và phân rã ảo
+
+- Tệp sửa ngoài nhật ký gồm lab60/app.mjs, lab60/field.mjs, lab60/particle.mjs, lab60/thermal.mjs, tests/lab60.mjs.
+- Kiểm thử — Đạt 18 trường hợp chuẩn kể cả bảo toàn năng lượng và đổi dấu suất điện động.
+- Giới hạn — Khí đơn nguyên tử, nhiệt tập trung, trường gần đúng.
+- Tiếp theo — Đồ họa, dữ liệu, di động và kiểm thử thao tác.
+
+## Mốc 7 · Dựng hình, bảng đo, nhập xuất và giao diện hẹp
+
+- Tệp sửa ngoài nhật ký gồm lab60/app.mjs, lab60/catalog.mjs, lab60/files.mjs, lab60/lab.css, lab60/records.mjs, lab60/render.mjs, lab60/scene.mjs.
+- Kiểm thử — Chromium cục bộ, 14 tổ hợp không tràn trang, thử nối, lưu, mở, kéo, ghi, biểu đồ và đo FPS.
+- Giới hạn — Đã sửa lỗi đọc vận tốc trước lần chạy đầu. Chưa thử máy cảm ứng thật.
+- Tiếp theo — Rà soát 120 mục, hồi quy, kiểm tra gói cập nhật.
+
+## Mốc 8 · Tổng kiểm, sửa lỗi và đóng gói bản thử nghiệm 6.0
+
+- Tệp sửa ngoài nhật ký gồm apply_lab60.py, lab60/app.mjs, lab60/catalog.mjs, lab60/electric.mjs, lab60/field.mjs, lab60/files.mjs, lab60/lab.css, lab60/light.mjs, lab60/liquid.mjs, lab60/mechanics.mjs, lab60/meters.mjs, lab60/records.mjs, lab60/render.mjs, lab60/scene.mjs, tests/lab60.mjs, tests/test_lab60.py, webapp.py.
+- Kiểm thử — 47 ca Python 3.13, 4 bộ Node v5.7, 18 phép đối chiếu chính và 120 ca dụng cụ, Chromium HTTPS, nhập tệp và cô lập tài khoản. Đối chiếu ZIP trực tiếp và qua công cụ ghép. Đã soạn hai hướng dẫn và CSV.
+- Giới hạn — 84 hoạt động trong mô hình đã nêu, 36 hoạt động một phần. Không có thẻ xác minh trong nguồn gốc nên không xác nhận được giá trị trên production. Chưa đo điện thoại thật. Xem báo cáo đi kèm.
+- Tiếp theo — Đối chiếu bản cuối sau cập nhật nhật ký. Chủ dự án thử trên nhánh riêng, giữ thẻ Google và sao lưu trước nâng cấp.

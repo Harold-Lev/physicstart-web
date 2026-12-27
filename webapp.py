@@ -29,8 +29,10 @@ from variants import issue, grade
 
 from platform57 import security,google
 from platform57.security import cookie
+import lab60
 # Only the explicitly named assets are publicly accessible.
 ASSETS = {
+    **lab60.assets(),
     "/sw.js":"application/javascript; charset=utf-8", "/offline.js":"application/javascript; charset=utf-8",
     "/offline.html":"text/html; charset=utf-8", "/app.webmanifest":"application/manifest+json",
     "/bulb192.png":"image/png","/bulb512.png":"image/png",
@@ -428,10 +430,10 @@ def application(environ,start_response):
         path='/bulb192.png'
     if path in ASSETS and method in ('GET','HEAD'):
         try:
-            content=Path(__file__).with_name(path[1:]).read_bytes()
+            content=(Path(__file__).parent / path[1:]).read_bytes()
         except FileNotFoundError:
             return fail(404,'Thiếu tệp giao diện.')
-        headers[0]=('Cache-Control','public, no-cache' if path in ('/sw.js','/app.webmanifest','/offline.html') else 'public, max-age=86400')
+        headers[0]=('Cache-Control','public, no-cache' if path.startswith('/lab60/') or path in ('/sw.js','/app.webmanifest','/offline.html') else 'public, max-age=86400')
         return send(200,content,ASSETS[path])
     if not path.startswith('/api/v1/') and path not in ('/verify','/security','/auth/google','/auth/google/join',google.CALLBACK,'/edition','/tools-data','/api','/export','/email','/forgot','/','/admin','/settings','/avatar','/password','/register','/login','/logout','/chat','/notes','/figure'):
         return fail(404,'Không tìm thấy trang.')

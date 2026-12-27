@@ -402,7 +402,8 @@ def render(db,a,user,cat,cfg):
     elif page=='result':
         content=result(db,int(a['id']),user,cat,cfg)
     elif page=='lab':
-        content=lab(a,cat,cfg)
+        import lab60
+        content=lab60.page(lab(a,cat,cfg), 'v0' in a)
     elif page=='tutor':
         import chat
         content=chat.view(db,cat,user,dict(cfg,practice=0) if EXERCISES_PAUSED else cfg,a)
