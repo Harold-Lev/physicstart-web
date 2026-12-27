@@ -142,6 +142,7 @@ def document(title, body, page="", theme="light"):
     workspace='<script defer src="/workspace.js?v=57"></script>' if page in ('theory','admin') else ''
     return f"""<!doctype html>
 <html lang="vi" data-theme="{theme}"><head><meta charset="utf-8">
+<meta name="google-site-verification" content="b2Gu8vf5aklWnF2Qpx0cBHd6Ze8i1vFjNyfdkVDBOdA" />                                                        
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="{color}">
 <title>{escape(title)} · PhysicStart</title>
