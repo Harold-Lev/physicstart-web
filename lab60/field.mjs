@@ -19,7 +19,7 @@ export function field(s,h,net){
  d.flux=p.A*b*(net(o,112)[0]?.p.gain||1)
  d.emf=-p.N*(d.flux-(q.flux??d.flux))/h;q.flux=d.flux
  }
- if(k===113){d.emf=o.fixed?0:b*p.speed*p.l;d._field=b;if(!o.fixed)p.y+=p.speed*h}
+ if(k===113){d.emf=o.fixed?0:b*p.speed*p.l;d._field=b;if(!o.fixed){if(o.ui?.slide){p.x+=p.speed*h*cos(p.a);p.y+=p.speed*h*sin(p.a)}else p.y+=p.speed*h}}
  }
  }
 }

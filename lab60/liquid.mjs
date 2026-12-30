@@ -4,13 +4,13 @@ export function liquid(s,h,net){
  for(let o of tanks){o.d.rho=net(o,42)[0]?.p.rho||o.p.rho;o.d.V=o.p.l*o.p.h;o.d.p=s.e.pressure+o.d.rho*g*o.p.h}
  for(let o of [...s.o].sort((a,b)=>Number(a.k===45)-Number(b.k===45))){
  let {p,d,k}=o
- if(k===43||k===44){
+ if(k===43||k===44||[16,17].includes(k)){
  let b=tanks.find(t=>Math.abs(t.p.x-p.x)<=t.p.l/2&&p.y>=t.p.y)
- if(!b){o.warn='Đặt vào bể';continue}
+ if(!b){if(k>=43)o.warn='Đặt vào bể';continue}
  let depth=b.p.y+b.p.h-p.y
  if(k===44)d.p=s.e.pressure+Math.max(0,depth)*g*b.d.rho
- else{d.V=p.V*clamp(.5+depth/(2*p.r),0,1);d._lift=g*b.d.rho*d.V;d.buoyancy=d._lift
- if(depth>0)d._lift-=p.b*p.vy
+ else{d.V=(p.V??o.ui?.fluid??.002)*clamp(.5+depth/(2*p.r),0,1);d._lift=g*b.d.rho*d.V;d.buoyancy=d._lift
+ if(depth>0)d._lift-=(p.b??o.ui?.drag??2)*p.vy
  if(p.y<b.p.y+p.r){p.y=b.p.y+p.r;p.vy=Math.max(0,p.vy);d._lift=Math.max(p.m*g,d._lift)}}
  }
  if([46,48].includes(k)){

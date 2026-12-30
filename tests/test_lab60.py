@@ -17,4 +17,4 @@ class Integration(unittest.TestCase):
             for name in assets():
                 self.assertTrue(c.req(name,binary=True))
             c.req('/lab60/__init__.py',status=404)
-            self.assertIn('ps-shell-6.0.0',c.req('/sw.js'))
+            self.assertIn('ps-shell-6.1.0',c.req('/sw.js'))

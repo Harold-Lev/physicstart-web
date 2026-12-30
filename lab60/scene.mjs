@@ -11,8 +11,8 @@ export const electrical=(a,b)=>electric(a.k)&&electric(b.k)
 export function compatible(a,b){
  let x=a.k,y=b.k
  if(electrical(a,b))return true
- return [[x,y],[y,x]].some(([k,j])=>k<=5||[15,68].includes(k)||([7,13,9,10,11,12,40,56,6,22,23,24,28,29,30,31,47,52,53].includes(k)&&moving(j))||
- ([7,13].includes(k)&&[24,31,38,47].includes(j))||([24,31].includes(k)&&[22,23,25,36].includes(j))||
+ return [[x,y],[y,x]].some(([k,j])=>k<=5||k===23&&j===22||k===31&&j===49||k===8&&[49,50,51,54].includes(j)||[15,68].includes(k)||([7,13,9,10,11,12,40,56,6,22,23,24,28,29,30,31,47,52,53].includes(k)&&moving(j))||
+ ([7,13].includes(k)&&[24,31,38,47].includes(j))||([24,31].includes(k)&&[22,23,25,36,49].includes(j))||
  ([34,35,37].includes(k)&&[36,30].includes(j))||k===38&&[30,31,24].includes(j)||[14,42,46,48].includes(k)&&j===41||k===14&&j===43||
  k===45&&[44,103,104,105].includes(j)||[52,53,54,55,56,10,11,12].includes(k)&&[49,50,51,54].includes(j)||
  [57,58,67].includes(k)&&[59,64,65].includes(j)||[97,98,99,100,101,102,106].includes(k)&&[98,100,101,102,103,104].includes(j)||
@@ -22,9 +22,9 @@ export function connect(s,a,b,u=0,v=0){
  if(!a||!b||a===b||!compatible(a,b))throw Error('Cặp này không có liên kết trực tiếp. Với trường, ánh sáng và tiếp xúc, hãy thay đổi vị trí.')
  for(let [o,q] of [[a,b],[b,a]]){
  const near=network(s)(o)
- if([24,31].includes(o.k)&&(moving(q.k)||[22,23,25,36].includes(q.k))){
+ if([24,31].includes(o.k)&&(moving(q.k)||[22,23,25,36,49].includes(q.k))){
  let pulley=k=>k===25||k===26
- if(pulley(q.k)?o.k===31||near.some(v=>pulley(v.k)):near.filter(t=>!pulley(t.k)&&(moving(t.k)||[22,23,36].includes(t.k))).length>=2)throw Error('Hai đầu dây và tối đa một ròng rọc. Lò xo nối trực tiếp.')
+ if(pulley(q.k)?o.k===31||near.some(v=>pulley(v.k)):near.filter(t=>!pulley(t.k)&&(moving(t.k)||[22,23,36,49].includes(t.k))).length>=2)throw Error('Hai đầu dây và tối đa một ròng rọc. Lò xo nối trực tiếp.')
  }
  if([1,2,3,4,5,45,46,48].includes(o.k)&&near.length>=2&&!meter(q.k))throw Error('Đã đủ hai đầu.')
  }

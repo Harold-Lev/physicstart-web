@@ -68,7 +68,8 @@ function add(ids,params,model,tip,defaults={}){
  const group=[15,30,40,48,56,68,80,96,106,115,118,120].findIndex(n=>k<=n)
  let keys=('x y a '+(moving(k)?'m r vx vy fx fy e ':'')+(meter(k)?'res range ':'')+params).trim().split(/ +/)
  let values=Object.fromEntries([...new Set(keys)].map(j=>[j,defaults[j]??spec[j].value]))
- let ports=electric(k)?(k===118?4:2):1
+ let ports=electric(k)?(k===118?4:k===90?3:2):1
+ if([24,31].includes(k))ports=2
  catalog[k]={k,name:names[k],group,model,tip,values,ports,world:[-1,0,0,1,0,2,3,4,5,6,4,7][group]}
  }}
 add([1,2,3,4],'l','Khoảng cách hai tâm hoặc đường kính 2r','Nối hai vật để đo khoảng cách hoặc một vật tròn để đo đường kính. Chỉnh tầm đo.')

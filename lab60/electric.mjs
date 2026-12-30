@@ -16,7 +16,7 @@ export function electro(s,x,y,skip){
  let ex=0,ey=0,U=0
  for(let a of s.o)if(a!==skip){
  let {p,k}=a,dx=x-p.x,dy=y-p.y
- if(k===81||k===82){let r=Math.max(.02,Math.hypot(dx,dy)),v=8.9875517923e9*p.q/r;ex+=v*dx/r**2;ey+=v*dy/r**2;U+=v}
+ if(k===81){let r=Math.max(.02,Math.hypot(dx,dy)),v=8.9875517923e9*p.q/r;ex+=v*dx/r**2;ey+=v*dy/r**2;U+=v}
  if(k===83){let c=Math.cos(p.a),u=Math.sin(p.a),t=dx*c+dy*u
  if(Math.abs(t)<=p.l/2&&Math.abs(dy*c-dx*u)<=p.l/2){ex+=c*p.U/p.l;ey+=u*p.U/p.l;U-=p.U*t/p.l}}
  }
@@ -48,11 +48,16 @@ export function electricity(s,h){
  if(k===95){R=h/p.C;E=q.u??p.U}
  if(k===117){R+=p.L/h;E=-(q.i||0)*p.L/h}
  if([111,113].includes(k))E=d.emf||0
- branches.push({o,R,E})
+ if(k===90){
+ // Preserve A to B (wiper) on two-terminal v1 files. Optional third end.
+ let f=o.ui?.tap??1
+ branches.push({o,R:R*f,E,pair:[0,1]})
+ if(linked.has(id(o,2)))branches.push({o,R:R*(1-f),E:0,pair:[1,2],tail:true})
+ }else branches.push({o,R,E})
  }
  let ref=new Set(),idx=new Map()
  for(let b of branches){
- let {o}=b;b.nodes=Array.from({length:catalog[o.k].ports},(_,j)=>node(id(o,j)))
+ let {o}=b;b.nodes=b.pair?b.pair.map(j=>node(id(o,j))):Array.from({length:catalog[o.k].ports},(_,j)=>node(id(o,j)))
  let [a,c,d,e]=b.nodes;union(a,c);if(o.k===118)union(d,e)
  if((a===c||branches.some(t=>t.o.k===87&&node(id(t.o,0))!==node(id(t.o,1))&&[a,c].includes(node(id(t.o,0)))&&[a,c].includes(node(id(t.o,1)))))&&[85,86,116].includes(o.k))o.warn='Ngắn mạch nguồn'
  }
@@ -66,8 +71,9 @@ export function electricity(s,h){
  let x=solve(A)
  if(!x){for(let o of list)o.warn='Mạng suy biến hoặc nguồn lí tưởng xung đột. Kiểm tra dây và nội trở.';return}
  let voltage=n=>x[idx.get(n)]||0
- branches.forEach(({o,nodes:[a,b,c,d]},j)=>{
+ branches.forEach(({o,nodes:[a,b,c,d],tail},j)=>{
  let U=voltage(a)-voltage(b),I=x[idx.size+j]
+ if(tail){o.d.I2=I;o.d.U2=U;return}
  if(o.k===118){if(!list.some(t=>[116,111,113].includes(t.k)))o.warn='Biến áp chỉ xét với nguồn biến thiên';o.d.U2=voltage(c)-voltage(d);o.d.I2=I;I*=-o.p.ratio}
  Object.assign(o.d,{I,U,P:I*U,W:(o.s.W||0)+I*U*h});o.s.W=o.d.W
  if(o.k===95)o.s.u=U

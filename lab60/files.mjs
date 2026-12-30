@@ -18,11 +18,16 @@ export function validate(s){
  for(let o of s.o){
  check(plain(o)&&Number.isInteger(o.k)&&C[o.k]&&Number.isInteger(o.i)&&o.i>0&&o.i<s.next&&!ids.has(o.i)&&plain(o.s)&&plain(o.p)&&plain(o.d)&&typeof o.fixed==='boolean'&&typeof o.locked==='boolean')
  ids.add(o.i)
+ if(o.ui!==undefined){
+ check(plain(o.ui))
+ const ranges={zoom:[.3,4],span:[.02,40],tap:[0,1],hooks:[0,1],parent:[1,1e9],dx:[-100,100],dy:[-100,100],da:[-50,50],hole:[0,12],convex:[0,1],material:[0,2],color:[0,4],sticky:[0,1],low:[0,1],fluid:[.00001,10],drag:[0,100],periods:[0,100],zero:[-20000,20000],channel:[0,2],tape:[0,1],stop:[0,1],discs:[1,3],lift:[0,1],couple:[0,1],guide:[0,2],ref:[-1e4,1e4],weld:[1,1e9],wx:[-100,100],wy:[-100,100],tare:[-1e6,1e6],stroke:[0,1],fill:[.00001,1000],slide:[0,1],probeX:[-50,50],probeY:[-50,50],redX:[-50,50],redY:[-50,50],blackX:[-50,50],blackY:[-50,50]}
+ for(let [k,v] of Object.entries(o.ui))check(Object.hasOwnProperty.call(ranges,k)&&num(v)&&v>=ranges[k][0]&&v<=ranges[k][1]&&(!['material','color','discs','hole','channel','parent','periods','weld'].includes(k)||Number.isInteger(v)))
+ }
  check(o.unit===undefined||str(o.unit,24))
- check(Object.keys(o).every(k=>['p','k','s','d','warn','locked','fixed','i','unit'].includes(k)))
+ check(Object.keys(o).every(k=>['ui','p','k','s','d','warn','locked','fixed','i','unit'].includes(k)))
  check(Object.entries(o.s).every(([k,v])=>k==='blown'||k==='fired'?typeof v==='boolean':num(v)))
  check(Object.entries(o.d).every(([k,v])=>k==='_free'?typeof v==='boolean':num(v)))
- check(Object.keys(o.s).every(k=>['fired','v','z','W','u','i','E','T','Q','V','pressure','flux','n','expected','count','prev','enter','width','hit','period','cross','t','blown'].includes(k)))
+ check(Object.keys(o.s).every(k=>['fired','v','z','W','u','i','E','T','Q','V','pressure','flux','n','expected','count','prev','enter','width','hit','period','cross','t','blown','roll','cycles','turn','travel'].includes(k)))
  if(o.s.n!==undefined)check(Number.isInteger(o.s.n)&&o.s.n>=0&&o.s.n<=1000000)
  if(o.s.V!==undefined)check(o.s.V>0)
  check(Object.keys(o.d).every(k=>/^[a-zA-Z_][a-zA-Z0-9_]{0,19}$/.test(k)))
@@ -33,7 +38,11 @@ export function validate(s){
  }
  let draft={...s,links:[]}
  for(let l of s.links){check(Array.isArray(l)&&l.length===4);connect(draft,find(s,l[0]),find(s,l[2]),l[1],l[3])}
- return {o:s.o,links:draft.links,t:s.t,next:s.next,seed:s.seed,e:s.e}
+ if(s.routes!==undefined){
+ check(plain(s.routes)&&Object.keys(s.routes).length<=180)
+ for(let [k,r] of Object.entries(s.routes))check(s.links.some(l=>l.join('.')===k)&&Array.isArray(r)&&r.length===2&&r.every(v=>num(v)&&Math.abs(v)<=1e5))
+ }
+ return {...(s.routes?{routes:s.routes}:{}),o:s.o,links:draft.links,t:s.t,next:s.next,seed:s.seed,e:s.e}
 }
 export function decode(raw){
  check(typeof raw==='string'&&raw.length<=4000000&&new Blob([raw]).size<=4000000)

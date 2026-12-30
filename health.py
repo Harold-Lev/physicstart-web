@@ -9,7 +9,7 @@ from access import Problem, limit_attempts
 from storage import get, put, settings, now, today, dt
 from hub import when, panel, one
 
-VERSION='6.0'
+VERSION='6.1'
 started=now()
 recent=deque(maxlen=4096)
 errors=deque(maxlen=80)
