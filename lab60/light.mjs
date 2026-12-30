@@ -30,7 +30,7 @@ export function trace(s,measure=false){
  let {p,k,d}=hit,b=p.a+(cos(a-p.a)<0?PI:0),z=(y-p.y)*cos(b)-(x-p.x)*sin(b)
  if(measure){d.incidence=abs(atan2(sin(a-n),cos(a-n)));d.height=z}
  if(k===71)a=reflect(a,n)
- if(k===72)a=reflect(a,b)+z/p.foc
+ if(k===72)a=reflect(a,b)+(hit.ui?.convex?-1:1)*z/p.foc
  if(k===73||k===74)a=b+Math.atan(Math.tan(a-b)-(k===73?1:-1)*z/p.foc)
  if(k===75||k===76){
  let index=p.n+(k===75?.018*((550e-9/w)**2-1):0)

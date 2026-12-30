@@ -18,7 +18,7 @@ export function records(el,get,say,touch){
  let s=get(),opts=[]
  for(let o of s.o)for(let k of Object.keys(o.d))if(!k.startsWith('_')&&(!s.e.manual||meter(o.k)&&k==='read'))opts.push(o.i+'.'+k)
  opts.sort((a,b)=>Number(!a.endsWith('.read'))-Number(!b.endsWith('.read'))||Number(!a.endsWith('.y'))-Number(!b.endsWith('.y')))
- let arr=[...new Set([...opts,...rows.flatMap(r=>Object.keys(r).filter(k=>!['t','run'].includes(k)))])]
+ let arr=[...new Set([...channels,...opts,...rows.flatMap(r=>Object.keys(r).filter(k=>!['t','run'].includes(k)))])]
  if(s.e.manual)arr=arr.filter(k=>k.endsWith('.read'))
  let axis=$('axis').value
  channels=channels.filter(k=>arr.includes(k));if(!channels.length)channels=arr.slice(0,1)
@@ -78,5 +78,5 @@ export function records(el,get,say,touch){
  let table=$('rows');table.textContent=''
  for(let a of [['Lần đo',name('t'),...channels.map(name)],...rows.slice(-40).reverse().map(r=>[r.run,format(r.t),...channels.map(k=>format(r[k]))])]){let tr=table.insertRow();for(let v of a)tr.insertCell().textContent=v}
  }
- return {channels:()=>channels,data:()=>rows,load:(r,c)=>{rows=r;channels=c||[];last=-1;count=new Set(r.map(x=>x.run)).size;next();update()},update,tick,draw,csv,reset(){if(!$('keep').checked)clear();next()}}
+ return {add(k){channels=[...new Set([k,...channels])].slice(0,8);update()},channels:()=>channels,data:()=>rows,load:(r,c)=>{rows=r;channels=c||[];last=-1;count=new Set(r.map(x=>x.run)).size;next();update()},update,tick,draw,csv,reset(){if(!$('keep').checked)clear();next()}}
 }

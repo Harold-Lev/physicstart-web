@@ -1,5 +1,5 @@
 'use strict';
-const build='ps-shell-6.0.0',books='ps-public-lessons';
+const build='ps-shell-6.1.0',books='ps-public-lessons';
 const extra=['math52','calc','unitdata','units','csv52','graph','pad','flash'].map(k=>'/'+k+'.js?v=57');
 const assets=['/tools-offline.html','/kit.css?v=57','/kit.js?v=57','/five.js?v=57','/offline.html','/app.webmanifest','/bulb192.png','/bulb512.png','/theme.css?v=57','/five.css?v=57','/ink.woff?v=4','/notation.woff?v=46','/offline.js?v=57'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
@@ -39,7 +39,7 @@ self.addEventListener('fetch',e=>{
     e.respondWith((async()=>{
       const c=await caches.open(build);
       try{const r=await fetch(req,{cache:'no-cache',credentials:'omit'});
-        if(r.ok && /javascript|text\/css/.test(r.headers.get('Content-Type')))await c.put(req,r.clone()).catch(()=>{});
+        if(r.ok && /javascript|text\/css|image\/png/.test(r.headers.get('Content-Type')))await c.put(req,r.clone()).catch(()=>{});
         return r
       }catch{ return await c.match(req)||Response.error() }
     })());return;

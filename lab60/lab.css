@@ -87,3 +87,94 @@
 #lab60 .tool60 canvas{margin-inline:2px 7px}
 #lab60 button:disabled{opacity:.5;cursor:default}
 #lab60 dialog input{max-width:100%}
+/* Workbench 6.1 */
+#lab60 #stock,#lab60 #props {display:inline-block}
+#lab60 .labtitle {margin-bottom:6px}
+#lab60 .labtitle h1 {font-size:28px}
+#lab60 .panelHead{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:16px;margin:0 0 9px}
+#lab60 .panelHead button{font-size:20px;padding:0 8px;line-height:1.25}
+#lab60 #shelf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:6px 0}
+#lab60 #shelf .tool60{position:relative;border:none}
+#lab60 #shelf button[data-id]{height:100%;flex-direction:column;align-items:center;text-align:center;font-size:12px;line-height:1.3;border:1px solid var(--labline);border-radius:10px;padding:13px 2px 7px;cursor:grab}
+#lab60 #shelf button[data-id]:hover,#lab60 #shelf button[aria-pressed=true]{background:#199a8914;border-color:#21978b}
+#lab60 #shelf button+button:not(.alias61){position:absolute;right:2px;top:0;font-size:17px;padding:0 2px;background:transparent}
+.thumb{display:block;background-image:url(art61/tiles.png?v=610);background-size:1000% 1000%;width:80px;max-width:95%;aspect-ratio:160/116;pointer-events:none}
+.toolname{display:block;padding:4px 2px 0}
+#lab60 .alias61{grid-column:1/-1;font-size:12px}
+#board{border-radius:10px;cursor:default}
+#lab60 .bench60{border:1px solid var(--trim);border-radius:10px;margin-block:8px}
+#lab60 .float60{top:8px;left:8px;right:5px;pointer-events:none}
+#lab60 .float60 button{pointer-events:auto;box-shadow:0 1px 3px #19292513}
+#lab60 #tooltip{position:absolute;font-size:12px;font-weight:600;background:#163e3a;color:white;padding:5px 10px;border-radius:8px;pointer-events:none;max-width:85%}
+#lab60 #status{bottom:10px;max-width:94%}
+#lab60 #reading:empty{display:none}
+#lab60 #edges button,#lab60 #modes button{margin:4px 2px;font-size:13px}
+#lab60 #inspector p{line-height:1.55;font-size:14px}
+#lab60 .row60 input[type=text]{margin-top:4px}
+#lab60 #inspector select{font-size:13px;text-overflow:ellipsis}
+#lab60 #inspector h3{font-size:16px}
+#lab60 #modes{margin:6px 0}
+#lab60 #cycle{display:none}
+#lab60 #cycle.active{display:inline-block}
+#lab60 :focus-visible{outline:2px solid #2aad96;outline-offset:1px}
+#lab60 #board:focus-visible{outline-offset:-3px}
+#lab60 #shelf .tool60 *{box-sizing:border-box}
+#lab60 #rec label{max-width:100%}
+#lab60 #rec .tools60{max-width:100%}
+@media(min-width:981px){
+ #lab60 .desk60{grid-template-columns:248px 1fr 260px;height:clamp(450px,60vh,960px)}
+ #lab60.folded #store,#lab60.noProps #inspector{display:none}
+ #lab60.folded .desk60{grid-template-columns:1fr 260px}
+ #lab60.noProps .desk60{grid-template-columns:248px 1fr}
+ #lab60.folded.noProps .desk60{grid-template-columns:1fr}
+ #lab60.folded .bench60{margin-left:8px}
+ #lab60.noProps .bench60{margin-right:8px}
+ #lab60:fullscreen .desk60{height:calc(100vh - 232px)}
+}
+@media(max-width:980px){
+ #lab60 .desk60{height:clamp(410px,53vh,780px)}
+ #lab60 .bench60{margin:0}
+ #lab60 .tools60>button,#lab60 .tools60>select{font-size:12px;padding:6px 7px}
+ #lab60 #name{max-width:40vw}
+ #lab60 .float60 button{font-size:11px;padding:6px}
+ #lab60 #local{font-size:11px}
+ #lab60 .panelHead button{padding:6px 13px}
+ #lab60 .labtitle h1{font-size:23px}
+ #lab60 #inspector{max-width:88%}
+}
+#lab60 .tool60 .thumb{height:58px;width:80px;flex:none}
+#lab60 #shelf .tool60 button[data-id]{padding-top:15px}
+#lab60 .panelHead{position:sticky;top:-12px;z-index:2;padding:8px 0;background:var(--panel)}
+#lab60 .toolname{min-height:34px}
+#lab60 #extra{display:none}
+body.lab .kshortcut{position:static;margin:0 2% 68px}
+#lab60 #board:focus:not(:focus-visible){outline:none}
+#lab60 .bench60{isolation:isolate}
+#lab60 .panelHead button{width:34px}
+#lab60 #cycle.active{position:fixed;bottom:90px;right:25px;z-index:50}
+@media(max-width:700px){
+ #lab60 #extra{display:inline-block;order:4}
+ #lab60:not(.expanded61) .files61 button:not(#extra):not(#save):not(#undo):not(#redo){display:none}
+ #lab60:not(.expanded61) .setup61 #manual,#lab60:not(.expanded61) .setup61 #layers,#lab60:not(.expanded61) .setup61 #env,#lab60:not(.expanded61) .setup61 #identify,#lab60:not(.expanded61) .setup61 .tip61{display:none}
+ #lab60 #undo,#lab60 #redo{font-size:0;width:33px;height:32px;padding:0}
+ #lab60 #undo::before,#lab60 #redo::before{font-size:20px;content:"↶"}
+ #lab60 #redo::before{content:"↷"}
+ #lab60 #name{flex:1;font-size:12px;padding:4px;min-width:70px}
+ #lab60 .labtitle h1{font-size:21px}
+ #lab60 #local{max-width:41%;text-align:right}
+ #lab60 #world{flex:1;max-width:100%;padding-inline:4px;min-width:115px}
+ #lab60 .labtitle{margin:0}
+ #lab60 .desk60{height:clamp(340px,calc(100dvh - 330px),750px)}
+ #lab60 .tools60>button{min-height:32px}
+ #lab60 .float60 button{padding:6px 5px}
+ #lab60 .foot60 #play{padding:6px 12px}
+ #lab60 .foot60 #mark,#lab60 .foot60 #restore{order:5}
+ #lab60 .foot60 #time{font-size:12px}
+ #lab60 .foot60 label{order:6}
+}
+@media(max-width:700px){
+ #lab60 .desk60{height:clamp(340px,calc(100vh - 330px),750px)}
+ #lab60 .files61 #name{width:20vw}
+ #lab60 .setup61 #world{font-size:11px}
+ #lab60 #inspector .row60 input[type=text]{font-size:16px}
+}
