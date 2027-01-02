@@ -53,7 +53,7 @@ async function list(){
   }
   const tools=['calc','units','graph','pad','flash'];
   const labels=['Máy tính','Đơn vị','Đồ thị','Giấy nháp','Flashcard'];
-  const active=(await caches.keys()).find(k=>k.startsWith('ps-shell-5.7.'));
+  const active=(await caches.keys()).find(k=>k.startsWith('ps-shell-6.2.'));
   if(active){
     const shell=await caches.open(active),group=document.createElement('div');
     for(const [i,k] of tools.entries()){

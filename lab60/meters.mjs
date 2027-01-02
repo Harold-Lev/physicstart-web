@@ -11,7 +11,7 @@ export function meters(s,h,net){
  if(k===8&&!o.ui?.periods){q.t=(q.t||0)+h*p.on;v=q.t;unit='s'}
  if(k===9&&!t){a=s.o.filter(e=>e.p.vx!==undefined&&e.k<40).sort((a,b)=>Math.abs(a.p.x-p.x)-Math.abs(b.p.x-p.x))[0];t=a?.p}
  if(k===9&&t){let x=(t.x-p.x)*c+(t.y-p.y)*u,y=(t.y-p.y)*c-(t.x-p.x)*u;if(q.prev!==undefined&&q.prev*x<=0&&q.prev!==x&&Math.abs(y)<p.l/2)q.hit=s.t+h-h*x/(x-q.prev)
- let r=t.r||0
+ let r=a?.ui?.flag?a.ui.flag/2:t.r||0
  if(q.prev!==undefined&&x!==q.prev&&Math.abs(y)<p.l/2){
  for(let edge of (x>q.prev?[-r,r]:[r,-r])){
  if((x-edge)*(q.prev-edge)<=0&&edge!==q.prev){

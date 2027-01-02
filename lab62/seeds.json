@@ -1,0 +1,2552 @@
+{
+ "10-01": {
+  "id": "10-01",
+  "model": "10-01",
+  "book": "KNTT",
+  "grade": 10,
+  "lessons": [
+   33
+  ],
+  "title": "Định luật Hooke",
+  "goal": "Tìm độ cứng của lò xo bằng tải treo.",
+  "ask": "Tăng khối lượng lên gấp đôi thì độ giãn thay đổi thế nào?",
+  "steps": [
+   {
+    "target": 3,
+    "text": "Đọc chiều dài tự nhiên 20 cm."
+   },
+   {
+    "target": 4,
+    "text": "Chọn tải, chạy để đặt hệ ở cân bằng tĩnh."
+   },
+   {
+    "target": 5,
+    "text": "Ghi chiều dài mới, tính độ giãn rồi đổi tải."
+   },
+   {
+    "target": 3,
+    "text": "Vẽ F theo Δl. Tìm độ dốc của đường thẳng."
+   }
+  ],
+  "solution": "Ở cân bằng, F = mg = k(l − l₀). Chia lực cho độ giãn theo mét. Lò xo lí tưởng không tự tắt dao động, ở đây ta đặt tải vào đúng vị trí cân bằng.",
+  "description": "Tìm độ cứng của lò xo bằng tải treo. Tăng khối lượng lên gấp đôi thì độ giãn thay đổi thế nào?",
+  "tip": "Vẽ F theo Δl. Tìm độ dốc của đường thẳng.",
+  "cols": [
+   "m (g)",
+   "l (cm)",
+   "l₀ (cm)",
+   "F (N)"
+  ],
+  "unit": "N/m",
+  "tolerance": 0.6,
+  "params": [
+   {
+    "label": "Tải (g)",
+    "key": "mass",
+    "values": [
+     50,
+     100,
+     150,
+     200
+    ]
+   }
+  ],
+  "duration": 1,
+  "graph": [
+   1,
+   3
+  ],
+  "choices": [],
+  "topic": "Biến dạng của vật rắn",
+  "chapter": "VII",
+  "difficulty": "Cơ bản",
+  "minutes": 11,
+  "scene": {
+   "o": [
+    {
+     "i": 1,
+     "k": 22,
+     "p": {
+      "x": -0.4,
+      "y": 0,
+      "a": 0
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "scale62": 0.17
+     }
+    },
+    {
+     "i": 2,
+     "k": 23,
+     "p": {
+      "x": -0.49500782057812504,
+      "y": 0.251860542,
+      "a": 0
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "scale62": 0.2
+     }
+    },
+    {
+     "i": 3,
+     "k": 31,
+     "p": {
+      "x": -0.386096150578125,
+      "y": 0.126778012390625,
+      "a": 0,
+      "l": 0.2,
+      "k": 20,
+      "b": 0
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "hooks": 1,
+      "scale62": 0.16
+     }
+    },
+    {
+     "i": 4,
+     "k": 27,
+     "p": {
+      "x": -0.3914671437599432,
+      "y": -0.0028699148821022813,
+      "a": 0,
+      "m": 0.05,
+      "r": 0.032,
+      "vx": 0,
+      "vy": 0,
+      "fx": 0,
+      "fy": 0,
+      "e": 0.8
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "guide": 2,
+      "ref": -0.3914671437599432
+     }
+    },
+    {
+     "i": 5,
+     "k": 1,
+     "p": {
+      "x": -0.27609615057812503,
+      "y": 0.026778012390624994,
+      "a": -1.5707963267948966,
+      "res": 0.001,
+      "range": 1000,
+      "l": 0.4
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "scale62": 0.16
+     }
+    }
+   ],
+   "links": [
+    [
+     1,
+     0,
+     2,
+     0
+    ],
+    [
+     3,
+     0,
+     2,
+     0
+    ],
+    [
+     3,
+     1,
+     4,
+     0
+    ]
+   ],
+   "e": {
+    "world": 0,
+    "g": 9.81,
+    "angle": -1.5707963267948966,
+    "friction": 0,
+    "drag": 0,
+    "density": 1.2,
+    "temp": 293,
+    "pressure": 101325,
+    "noise": 0,
+    "error": 0.01,
+    "resolution": 0.001,
+    "manual": 0,
+    "dt": 0.004166666666666667
+   },
+   "t": 0,
+   "next": 6,
+   "seed": 1234567
+  },
+  "view": [
+   0,
+   0,
+   78
+  ],
+  "hidden": [
+   "3.k"
+  ],
+  "kind": "number",
+  "minimum": 1,
+  "relative": 0,
+  "quantity": "Độ cứng k"
+ },
+ "10-02": {
+  "id": "10-02",
+  "model": "10-02",
+  "book": "KNTT",
+  "grade": 10,
+  "lessons": [
+   6
+  ],
+  "title": "Đo tốc độ bằng cổng quang",
+  "goal": "Tìm tốc độ từ thời gian bản chắn đi qua tia.",
+  "ask": "Tốc độ tăng thì thời gian che tia thay đổi thế nào?",
+  "steps": [
+   {
+    "target": 2,
+    "text": "Chọn lượt chạy trên ray 3 m."
+   },
+   {
+    "target": 3,
+    "text": "Đợi bản chắn rộng 10 cm đi qua cổng tại 1,5 m."
+   },
+   {
+    "target": 3,
+    "text": "Ghi thời gian, chia bề rộng cho thời gian chắn sáng."
+   }
+  ],
+  "solution": "v = d/Δt. Hai cạnh bản chắn cắt cùng tia. Dùng mét và giây, không đo chiều dài cả xe.",
+  "description": "Tìm tốc độ từ thời gian bản chắn đi qua tia. Tốc độ tăng thì thời gian che tia thay đổi thế nào?",
+  "tip": "Ghi thời gian, chia bề rộng cho thời gian chắn sáng.",
+  "cols": [
+   "d (m)",
+   "Δt (s)"
+  ],
+  "unit": "m/s",
+  "tolerance": 0.09,
+  "params": [
+   {
+    "label": "Tốc độ đặt (m/s)",
+    "key": "speed",
+    "values": [
+     2,
+     1,
+     4
+    ]
+   }
+  ],
+  "duration": 3,
+  "graph": [
+   1,
+   0
+  ],
+  "choices": [],
+  "topic": "Động học",
+  "chapter": "II",
+  "difficulty": "Vận dụng",
+  "minutes": 11,
+  "scene": {
+   "o": [
+    {
+     "i": 1,
+     "k": 19,
+     "p": {
+      "x": 1.5,
+      "y": 0,
+      "a": 0,
+      "l": 3
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "scale62": 0.52
+     }
+    },
+    {
+     "i": 2,
+     "k": 18,
+     "p": {
+      "x": 0,
+      "y": 0.12,
+      "a": 0,
+      "m": 1,
+      "r": 0.12,
+      "vx": 2,
+      "vy": 0,
+      "fx": 0,
+      "fy": 0,
+      "e": 0.8
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "flag": 0.1
+     }
+    },
+    {
+     "i": 3,
+     "k": 9,
+     "p": {
+      "x": 1.5,
+      "y": 0.12,
+      "a": 0,
+      "res": 0.001,
+      "range": 1000,
+      "l": 0.9
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {}
+    }
+   ],
+   "links": [
+    [
+     3,
+     0,
+     2,
+     0
+    ]
+   ],
+   "e": {
+    "world": 0,
+    "g": 9.81,
+    "angle": -1.5707963267948966,
+    "friction": 0,
+    "drag": 0,
+    "density": 1.2,
+    "temp": 293,
+    "pressure": 101325,
+    "noise": 0,
+    "error": 0.01,
+    "resolution": 0.001,
+    "manual": 0,
+    "dt": 0.004166666666666667
+   },
+   "t": 0,
+   "next": 4,
+   "seed": 1234567
+  },
+  "view": [
+   0,
+   0,
+   78
+  ],
+  "hidden": [
+   "2.vx"
+  ],
+  "kind": "number",
+  "minimum": 1,
+  "relative": 0,
+  "quantity": "Tốc độ xe"
+ },
+ "10-03": {
+  "id": "10-03",
+  "model": "10-03",
+  "book": "KNTT",
+  "grade": 10,
+  "lessons": [
+   10,
+   11
+  ],
+  "title": "Đo gia tốc rơi tự do",
+  "goal": "Xác định gia tốc từ thời gian rơi của bi 100 g.",
+  "ask": "Tăng độ cao gấp bốn thì thời gian rơi tăng bao nhiêu lần?",
+  "steps": [
+   {
+    "target": 1,
+    "text": "Đổi độ cao từ điểm thấp nhất của bi tới mốc đích."
+   },
+   {
+    "target": 3,
+    "text": "Bắt đầu để ngắt nam châm và đồng thời khởi động đồng hồ."
+   },
+   {
+    "target": 5,
+    "text": "Ghi thời gian tự dừng ở mốc. Tính g."
+   }
+  ],
+  "solution": "Từ nghỉ và bỏ cản, h = gt²/2 nên g = 2h/t². Trong cả hai lần đọc đều dùng đáy bi.",
+  "description": "Xác định gia tốc từ thời gian rơi của bi 100 g. Tăng độ cao gấp bốn thì thời gian rơi tăng bao nhiêu lần?",
+  "tip": "Ghi thời gian tự dừng ở mốc. Tính g.",
+  "cols": [
+   "h (m)",
+   "t (s)"
+  ],
+  "unit": "m/s²",
+  "tolerance": 0.07,
+  "params": [
+   {
+    "label": "Độ cao (m)",
+    "key": "height",
+    "values": [
+     2,
+     0.5,
+     1,
+     1.5
+    ]
+   }
+  ],
+  "duration": 1,
+  "graph": [
+   1,
+   0
+  ],
+  "choices": [],
+  "topic": "Động học",
+  "chapter": "II",
+  "difficulty": "Cơ bản",
+  "minutes": 11,
+  "scene": {
+   "o": [
+    {
+     "i": 1,
+     "k": 16,
+     "p": {
+      "x": 0,
+      "y": 2.085,
+      "a": 0,
+      "m": 0.1,
+      "r": 0.085,
+      "vx": 0,
+      "vy": 0,
+      "fx": 0,
+      "fy": 0,
+      "e": 0.8
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {}
+    },
+    {
+     "i": 2,
+     "k": 22,
+     "p": {
+      "x": -0.63,
+      "y": 1.14,
+      "a": 0
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "scale62": 0.8
+     }
+    },
+    {
+     "i": 3,
+     "k": 29,
+     "p": {
+      "x": 0,
+      "y": 2.17,
+      "a": 0,
+      "on": 1
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "scale62": 0.35
+     }
+    },
+    {
+     "i": 4,
+     "k": 1,
+     "p": {
+      "x": 0.35,
+      "y": 1,
+      "a": -1.5707963267948966,
+      "res": 0.001,
+      "range": 1000,
+      "l": 2
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "scale62": 0.5
+     }
+    },
+    {
+     "i": 5,
+     "k": 8,
+     "p": {
+      "x": 1,
+      "y": 1,
+      "a": 0,
+      "res": 0.001,
+      "range": 1000,
+      "on": 1
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {}
+    },
+    {
+     "i": 6,
+     "k": 10,
+     "p": {
+      "x": 0,
+      "y": 0,
+      "a": 0,
+      "res": 0.001,
+      "range": 1000
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "scale62": 0.45
+     }
+    }
+   ],
+   "links": [
+    [
+     3,
+     0,
+     1,
+     0
+    ],
+    [
+     6,
+     0,
+     1,
+     0
+    ]
+   ],
+   "e": {
+    "world": 0,
+    "g": 9.81,
+    "angle": -1.5707963267948966,
+    "friction": 0,
+    "drag": 0,
+    "density": 1.2,
+    "temp": 293,
+    "pressure": 101325,
+    "noise": 0,
+    "error": 0.01,
+    "resolution": 0.001,
+    "manual": 0,
+    "dt": 0.004166666666666667
+   },
+   "t": 0,
+   "next": 7,
+   "seed": 1234567
+  },
+  "view": [
+   0,
+   0,
+   78
+  ],
+  "hidden": [
+   "g"
+  ],
+  "kind": "number",
+  "minimum": 1,
+  "relative": 0,
+  "quantity": "Gia tốc rơi tự do"
+ },
+ "10-04": {
+  "id": "10-04",
+  "model": "10-04",
+  "book": "KNTT",
+  "grade": 10,
+  "lessons": [
+   12
+  ],
+  "title": "Ném ngang và thả rơi",
+  "goal": "So sánh chuyển động thẳng đứng của hai quả cầu.",
+  "ask": "Quả nào chạm đất trước?",
+  "steps": [
+   {
+    "target": 1,
+    "text": "So sánh độ cao hai bi và chọn vận tốc ngang."
+   },
+   {
+    "target": 2,
+    "text": "Nhả cùng lúc. Mỗi chấm quỹ đạo cách nhau 0,1 s."
+   },
+   {
+    "target": 2,
+    "text": "Ghi hai thời gian và tầm xa tính từ chỗ phóng."
+   }
+  ],
+  "solution": "Hai chuyển động theo phương đứng như nhau vì vận tốc đầu thẳng đứng đều bằng 0. t = √(2h/g), tầm xa x = v₀t.",
+  "description": "So sánh chuyển động thẳng đứng của hai quả cầu. Quả nào chạm đất trước?",
+  "tip": "Ghi hai thời gian và tầm xa tính từ chỗ phóng.",
+  "cols": [
+   "t rơi (s)",
+   "t ném (s)",
+   "x (m)"
+  ],
+  "unit": "",
+  "tolerance": 0,
+  "params": [
+   {
+    "label": "Vận tốc ngang (m/s)",
+    "key": "speed",
+    "values": [
+     4,
+     2,
+     6
+    ]
+   }
+  ],
+  "duration": 1.2,
+  "graph": [
+   0,
+   2
+  ],
+  "choices": [
+   "Cùng lúc",
+   "Bi thả rơi trước",
+   "Bi ném ngang trước"
+  ],
+  "topic": "Động học",
+  "chapter": "II",
+  "difficulty": "Cơ bản",
+  "minutes": 11,
+  "scene": {
+   "o": [
+    {
+     "i": 1,
+     "k": 16,
+     "p": {
+      "x": -1,
+      "y": 5.16,
+      "a": 0,
+      "m": 0.1,
+      "r": 0.16,
+      "vx": 0,
+      "vy": 0,
+      "fx": 0,
+      "fy": 0,
+      "e": 0.8
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "color": 1
+     }
+    },
+    {
+     "i": 2,
+     "k": 16,
+     "p": {
+      "x": 0,
+      "y": 5.16,
+      "a": 0,
+      "m": 0.1,
+      "r": 0.16,
+      "vx": 4,
+      "vy": 0,
+      "fx": 0,
+      "fy": 0,
+      "e": 0.8
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "color": 2
+     }
+    },
+    {
+     "i": 3,
+     "k": 19,
+     "p": {
+      "x": 2.5,
+      "y": -0.08,
+      "a": 0,
+      "l": 8
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {}
+    }
+   ],
+   "links": [],
+   "e": {
+    "world": 0,
+    "g": 9.81,
+    "angle": -1.5707963267948966,
+    "friction": 0,
+    "drag": 0,
+    "density": 1.2,
+    "temp": 293,
+    "pressure": 101325,
+    "noise": 0,
+    "error": 0.01,
+    "resolution": 0.001,
+    "manual": 0,
+    "dt": 0.004166666666666667
+   },
+   "t": 0,
+   "next": 4,
+   "seed": 1234567
+  },
+  "view": [
+   0,
+   0,
+   78
+  ],
+  "hidden": [],
+  "kind": "choice",
+  "minimum": 1,
+  "relative": 0,
+  "quantity": "Thời gian rơi"
+ },
+ "10-05": {
+  "id": "10-05",
+  "model": "10-05",
+  "book": "KNTT",
+  "grade": 10,
+  "lessons": [
+   28,
+   29
+  ],
+  "title": "Va chạm đàn hồi và mềm",
+  "goal": "So sánh động lượng và động năng của hai xe trước và sau va chạm.",
+  "ask": "Động năng sau va chạm bằng bao nhiêu?",
+  "steps": [
+   {
+    "target": 1,
+    "text": "Giữ xe thứ hai đứng yên, xe thứ nhất chạy 4 m/s."
+   },
+   {
+    "target": 2,
+    "text": "Chạy đàn hồi rồi ghi vận tốc có dấu."
+   },
+   {
+    "target": 3,
+    "text": "Chọn va chạm mềm. Ghi lại và so sánh với lần đầu."
+   }
+  ],
+  "solution": "p = m₁v₁ + m₂v₂ được bảo toàn. K = (m₁v₁² + m₂v₂²)/2. Ban đầu với 1 kg mỗi xe, p = 4 kg·m/s và K = 8 J. Ghép dính làm giảm động năng.",
+  "description": "So sánh động lượng và động năng của hai xe trước và sau va chạm. Động năng sau va chạm bằng bao nhiêu?",
+  "tip": "Chọn va chạm mềm. Ghi lại và so sánh với lần đầu.",
+  "cols": [
+   "m₁ (kg)",
+   "m₂ (kg)",
+   "v₁ (m/s)",
+   "v₂ (m/s)",
+   "p (kg·m/s)",
+   "K₀ (J)"
+  ],
+  "unit": "J",
+  "tolerance": 0.05,
+  "params": [
+   {
+    "label": "Va chạm",
+    "key": "soft",
+    "values": [
+     0,
+     1
+    ],
+    "labels": [
+     "Đàn hồi",
+     "Mềm · dính"
+    ]
+   },
+   {
+    "label": "Khối lượng xe 1 (kg)",
+    "key": "mass",
+    "values": [
+     1,
+     2,
+     0.5
+    ]
+   },
+   {
+    "label": "Khối lượng xe 2 (kg)",
+    "key": "other",
+    "values": [
+     1,
+     0.5,
+     2
+    ]
+   }
+  ],
+  "duration": 1.4,
+  "graph": [
+   2,
+   3
+  ],
+  "choices": [],
+  "topic": "Động lượng",
+  "chapter": "V",
+  "difficulty": "Cơ bản",
+  "minutes": 17,
+  "scene": {
+   "o": [
+    {
+     "i": 1,
+     "k": 18,
+     "p": {
+      "x": -2,
+      "y": 0.19,
+      "a": 0,
+      "m": 1,
+      "r": 0.19,
+      "vx": 4,
+      "vy": 0,
+      "fx": 0,
+      "fy": 0,
+      "e": 1
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {}
+    },
+    {
+     "i": 2,
+     "k": 18,
+     "p": {
+      "x": 0,
+      "y": 0.19,
+      "a": 0,
+      "m": 1,
+      "r": 0.19,
+      "vx": 0,
+      "vy": 0,
+      "fx": 0,
+      "fy": 0,
+      "e": 1
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {}
+    },
+    {
+     "i": 3,
+     "k": 19,
+     "p": {
+      "x": 0,
+      "y": 0,
+      "a": 0,
+      "l": 7
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {}
+    }
+   ],
+   "links": [],
+   "e": {
+    "world": 0,
+    "g": 9.81,
+    "angle": -1.5707963267948966,
+    "friction": 0,
+    "drag": 0,
+    "density": 1.2,
+    "temp": 293,
+    "pressure": 101325,
+    "noise": 0,
+    "error": 0.01,
+    "resolution": 0.001,
+    "manual": 0,
+    "dt": 0.004166666666666667
+   },
+   "t": 0,
+   "next": 4,
+   "seed": 1234567
+  },
+  "view": [
+   0,
+   0,
+   78
+  ],
+  "hidden": [],
+  "kind": "number",
+  "minimum": 1,
+  "relative": 0,
+  "quantity": "Động năng sau va chạm"
+ },
+ "11-01": {
+  "id": "11-01",
+  "model": "11-01",
+  "book": "KNTT",
+  "grade": 11,
+  "lessons": [
+   23
+  ],
+  "title": "Định luật Ohm",
+  "goal": "Tìm điện trở từ độ dốc của đồ thị U theo I.",
+  "ask": "Điện áp tăng gấp đôi thì dòng điện thay đổi ra sao?",
+  "steps": [
+   {
+    "target": 1,
+    "text": "Đặt điện áp nguồn một chiều."
+   },
+   {
+    "target": 3,
+    "text": "Đọc ampe kế nối tiếp và vôn kế song song."
+   },
+   {
+    "target": 2,
+    "text": "Lặp với nhiều điện áp, tính R và kiểm tra độ dốc."
+   }
+  ],
+  "solution": "R = U/I. Nguồn và ampe kế lí tưởng. Vôn kế có điện trở 100 MΩ, dòng qua nó rất nhỏ. Trừ U/10⁸ A khỏi dòng tổng nếu cần.",
+  "description": "Tìm điện trở từ độ dốc của đồ thị U theo I. Điện áp tăng gấp đôi thì dòng điện thay đổi ra sao?",
+  "tip": "Lặp với nhiều điện áp, tính R và kiểm tra độ dốc.",
+  "cols": [
+   "I (A)",
+   "U (V)"
+  ],
+  "unit": "Ω",
+  "tolerance": 0.08,
+  "params": [
+   {
+    "label": "Điện áp (V)",
+    "key": "volts",
+    "values": [
+     2,
+     4,
+     6,
+     8,
+     10,
+     12
+    ]
+   }
+  ],
+  "duration": 1,
+  "graph": [
+   0,
+   1
+  ],
+  "choices": [],
+  "topic": "Dòng điện",
+  "chapter": "IV",
+  "difficulty": "Cơ bản",
+  "minutes": 11,
+  "scene": {
+   "o": [
+    {
+     "i": 1,
+     "k": 86,
+     "p": {
+      "x": -2,
+      "y": 0,
+      "a": 0,
+      "U": 2,
+      "ri": 0
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {}
+    },
+    {
+     "i": 2,
+     "k": 89,
+     "p": {
+      "x": 1,
+      "y": 0,
+      "a": 0,
+      "R": 10
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {}
+    },
+    {
+     "i": 3,
+     "k": 92,
+     "p": {
+      "x": 0,
+      "y": 1.6,
+      "a": 0,
+      "res": 0.001,
+      "range": 1000,
+      "ri": 0
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {}
+    },
+    {
+     "i": 4,
+     "k": 93,
+     "p": {
+      "x": 1,
+      "y": -1.6,
+      "a": 0,
+      "res": 0.001,
+      "range": 1000,
+      "R": 100000000
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {}
+    }
+   ],
+   "links": [
+    [
+     1,
+     0,
+     3,
+     0
+    ],
+    [
+     3,
+     1,
+     2,
+     0
+    ],
+    [
+     2,
+     1,
+     1,
+     1
+    ],
+    [
+     4,
+     0,
+     2,
+     0
+    ],
+    [
+     4,
+     1,
+     2,
+     1
+    ]
+   ],
+   "e": {
+    "world": 4,
+    "g": 9.81,
+    "angle": -1.5707963267948966,
+    "friction": 0,
+    "drag": 0,
+    "density": 1.2,
+    "temp": 293,
+    "pressure": 101325,
+    "noise": 0,
+    "error": 0.01,
+    "resolution": 0.001,
+    "manual": 0,
+    "dt": 0.004166666666666667
+   },
+   "t": 0,
+   "next": 5,
+   "seed": 1234567
+  },
+  "view": [
+   0,
+   0,
+   78
+  ],
+  "hidden": [
+   "2.R"
+  ],
+  "kind": "number",
+  "minimum": 1,
+  "relative": 0,
+  "quantity": "Điện trở R"
+ },
+ "11-02": {
+  "id": "11-02",
+  "model": "11-02",
+  "book": "KNTT",
+  "grade": 11,
+  "lessons": [
+   1,
+   2
+  ],
+  "title": "Chu kì con lắc đơn",
+  "goal": "Đo chu kì ở góc nhỏ 5° bằng mười dao động.",
+  "ask": "Khối lượng có làm đổi chu kì khi giữ chiều dài?",
+  "steps": [
+   {
+    "target": 1,
+    "text": "Đặt chiều dài đến tâm quả nặng và khối lượng."
+   },
+   {
+    "target": 2,
+    "text": "Chạy nhanh ×5, chờ 10 lần trở lại cùng vị trí, cùng chiều sau mốc đầu."
+   },
+   {
+    "target": 1,
+    "text": "Chia tổng thời gian cho 10 rồi lặp với dây khác."
+   }
+  ],
+  "solution": "T = t₁₀/10. Khi góc nhỏ, T ≈ 2π√(l/g), gần như không phụ thuộc khối lượng. Góc lớn cho chu kì dài hơn.",
+  "description": "Đo chu kì ở góc nhỏ 5° bằng mười dao động. Khối lượng có làm đổi chu kì khi giữ chiều dài?",
+  "tip": "Chia tổng thời gian cho 10 rồi lặp với dây khác.",
+  "cols": [
+   "l (m)",
+   "m (g)",
+   "t₁₀ (s)"
+  ],
+  "unit": "s",
+  "tolerance": 0.01,
+  "params": [
+   {
+    "label": "Chiều dài (m)",
+    "key": "length",
+    "values": [
+     1,
+     0.5
+    ]
+   },
+   {
+    "label": "Khối lượng (g)",
+    "key": "mass",
+    "values": [
+     100,
+     50,
+     200
+    ]
+   }
+  ],
+  "duration": 25,
+  "graph": [
+   0,
+   2
+  ],
+  "choices": [],
+  "topic": "Dao động",
+  "chapter": "I",
+  "difficulty": "Vận dụng",
+  "minutes": 14,
+  "scene": {
+   "o": [
+    {
+     "i": 1,
+     "k": 49,
+     "p": {
+      "x": 0,
+      "y": 0.6,
+      "a": 0.08726646259971647,
+      "l": 1,
+      "m": 0.1,
+      "w": 0,
+      "b": 0
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {}
+    },
+    {
+     "i": 2,
+     "k": 8,
+     "p": {
+      "x": 0.82,
+      "y": 0.25,
+      "a": 0,
+      "res": 0.001,
+      "range": 1000,
+      "on": 1
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "periods": 10,
+      "scale62": 0.68
+     }
+    }
+   ],
+   "links": [
+    [
+     2,
+     0,
+     1,
+     0
+    ]
+   ],
+   "e": {
+    "world": 0,
+    "g": 9.81,
+    "angle": -1.5707963267948966,
+    "friction": 0,
+    "drag": 0,
+    "density": 1.2,
+    "temp": 293,
+    "pressure": 101325,
+    "noise": 0,
+    "error": 0.01,
+    "resolution": 0.001,
+    "manual": 0,
+    "dt": 0.004166666666666667
+   },
+   "t": 0,
+   "next": 3,
+   "seed": 1234567
+  },
+  "view": [
+   0,
+   0,
+   78
+  ],
+  "hidden": [],
+  "kind": "number",
+  "minimum": 1,
+  "relative": 0,
+  "quantity": "Chu kì T"
+ },
+ "11-03": {
+  "id": "11-03",
+  "model": "11-03",
+  "book": "KNTT",
+  "grade": 11,
+  "lessons": [
+   12
+  ],
+  "title": "Giao thoa ánh sáng Young",
+  "goal": "Đo khoảng vân trên màn phóng đại theo milimét.",
+  "ask": "Tăng khoảng cách hai khe thì khoảng vân tăng hay giảm?",
+  "steps": [
+   {
+    "target": 1,
+    "text": "Chọn bước sóng laser."
+   },
+   {
+    "target": 2,
+    "text": "Đặt khoảng cách hai khe và khoảng cách đến màn."
+   },
+   {
+    "target": 3,
+    "text": "Đo từ vân sáng thứ nhất đến thứ sáu trên thước. Chia độ dài đó cho 5."
+   }
+  ],
+  "solution": "Với góc nhỏ, hiệu đường đi gần bằng ax/D. Khoảng vân i = λD/a. Sáu vân sáng liên tiếp tạo năm khoảng.",
+  "description": "Đo khoảng vân trên màn phóng đại theo milimét. Tăng khoảng cách hai khe thì khoảng vân tăng hay giảm?",
+  "tip": "Đo từ vân sáng thứ nhất đến thứ sáu trên thước. Chia độ dài đó cho 5.",
+  "cols": [
+   "λ (nm)",
+   "a (mm)",
+   "D (m)",
+   "5i (mm)"
+  ],
+  "unit": "mm",
+  "tolerance": 0.03,
+  "params": [
+   {
+    "label": "Bước sóng (nm)",
+    "key": "wave",
+    "values": [
+     600,
+     480,
+     540,
+     700
+    ]
+   },
+   {
+    "label": "Khoảng khe (mm)",
+    "key": "gap",
+    "values": [
+     0.5,
+     0.4,
+     1
+    ]
+   },
+   {
+    "label": "Cách màn (m)",
+    "key": "distance",
+    "values": [
+     2,
+     1,
+     3
+    ]
+   }
+  ],
+  "duration": 1,
+  "graph": [
+   2,
+   3
+  ],
+  "choices": [],
+  "topic": "Sóng",
+  "chapter": "II",
+  "difficulty": "Cơ bản",
+  "minutes": 17,
+  "scene": {
+   "o": [
+    {
+     "i": 1,
+     "k": 70,
+     "p": {
+      "x": -1,
+      "y": 0,
+      "a": 0,
+      "wave": 6e-7,
+      "power": 1
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "scale62": 0.54
+     }
+    },
+    {
+     "i": 2,
+     "k": 77,
+     "p": {
+      "x": 0,
+      "y": 0,
+      "a": 0,
+      "gap": 0.0005,
+      "l": 1.25
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {}
+    },
+    {
+     "i": 3,
+     "k": 78,
+     "p": {
+      "x": 2,
+      "y": 0,
+      "a": 0,
+      "l": 1.4
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {}
+    },
+    {
+     "i": 4,
+     "k": 1,
+     "p": {
+      "x": 1,
+      "y": -0.86,
+      "a": 0,
+      "res": 0.001,
+      "range": 1000,
+      "l": 2
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "scale62": 0.5
+     }
+    }
+   ],
+   "links": [],
+   "e": {
+    "world": 3,
+    "g": 9.81,
+    "angle": -1.5707963267948966,
+    "friction": 0,
+    "drag": 0,
+    "density": 1.2,
+    "temp": 293,
+    "pressure": 101325,
+    "noise": 0,
+    "error": 0.01,
+    "resolution": 0.001,
+    "manual": 0,
+    "dt": 0.004166666666666667
+   },
+   "t": 0,
+   "next": 5,
+   "seed": 1234567
+  },
+  "view": [
+   0,
+   0,
+   78
+  ],
+  "hidden": [],
+  "kind": "number",
+  "minimum": 1,
+  "relative": 0,
+  "quantity": "Khoảng vân i"
+ },
+ "11-04": {
+  "id": "11-04",
+  "model": "11-04",
+  "book": "KNTT",
+  "grade": 11,
+  "lessons": [
+   13
+  ],
+  "title": "Sóng dừng trên dây",
+  "goal": "Xác định bước sóng từ các nút đứng yên của dây 1 m.",
+  "ask": "Có bao nhiêu bụng khi tăng tần số gấp đôi?",
+  "steps": [
+   {
+    "target": 1,
+    "text": "Chọn tần số riêng, tốc độ sóng là 10 m/s."
+   },
+   {
+    "target": 1,
+    "text": "Bật đường bao, quan sát các điểm luôn bất động."
+   },
+   {
+    "target": 2,
+    "text": "Dừng hình, đo khoảng nút liền nhau và nhân đôi."
+   }
+  ],
+  "solution": "Hai đầu là nút. Khoảng nút liền nhau bằng λ/2. Nút đứng yên ở mọi thời điểm, khác với một điểm đang đi qua cân bằng.",
+  "description": "Xác định bước sóng từ các nút đứng yên của dây 1 m. Có bao nhiêu bụng khi tăng tần số gấp đôi?",
+  "tip": "Dừng hình, đo khoảng nút liền nhau và nhân đôi.",
+  "cols": [
+   "f (Hz)",
+   "Khoảng nút (m)",
+   "Bụng",
+   "Nút"
+  ],
+  "unit": "m",
+  "tolerance": 0.01,
+  "params": [
+   {
+    "label": "Tần số (Hz)",
+    "key": "freq",
+    "values": [
+     10,
+     5,
+     15,
+     20
+    ]
+   }
+  ],
+  "duration": 3,
+  "graph": [
+   0,
+   1
+  ],
+  "choices": [],
+  "topic": "Sóng",
+  "chapter": "II",
+  "difficulty": "Vận dụng",
+  "minutes": 11,
+  "scene": {
+   "o": [
+    {
+     "i": 1,
+     "k": 57,
+     "p": {
+      "x": 0,
+      "y": 0.08,
+      "a": 0,
+      "l": 1,
+      "c": 10,
+      "amp": 0.043,
+      "f": 10,
+      "phase": 0
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "scale62": 0.45
+     }
+    },
+    {
+     "i": 2,
+     "k": 1,
+     "p": {
+      "x": 0,
+      "y": -0.13,
+      "a": 0,
+      "res": 0.001,
+      "range": 1000,
+      "l": 1
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "scale62": 0.34
+     }
+    }
+   ],
+   "links": [],
+   "e": {
+    "world": 2,
+    "g": 9.81,
+    "angle": -1.5707963267948966,
+    "friction": 0,
+    "drag": 0,
+    "density": 1.2,
+    "temp": 293,
+    "pressure": 101325,
+    "noise": 0,
+    "error": 0.01,
+    "resolution": 0.001,
+    "manual": 0,
+    "dt": 0.004166666666666667
+   },
+   "t": 0,
+   "next": 3,
+   "seed": 1234567
+  },
+  "view": [
+   0,
+   0,
+   78
+  ],
+  "hidden": [],
+  "kind": "number",
+  "minimum": 1,
+  "relative": 0,
+  "quantity": "Bước sóng λ"
+ },
+ "11-05": {
+  "id": "11-05",
+  "model": "11-05",
+  "book": "KNTT",
+  "grade": 11,
+  "lessons": [
+   12
+  ],
+  "title": "Giao thoa sóng nước",
+  "goal": "Dùng đầu đo trên trung trực để so sánh biên độ hai nguồn.",
+  "ask": "Sau khi cả hai sóng tới, điểm giữa tăng cường hay triệt tiêu?",
+  "steps": [
+   {
+    "target": 2,
+    "text": "Chọn khoảng cách hai nguồn, f = 10 Hz, v = 0,5 m/s."
+   },
+   {
+    "target": 4,
+    "text": "Chờ hai mặt sóng tới đầu đo nằm giữa hai nguồn."
+   },
+   {
+    "target": 3,
+    "text": "Đổi pha, so sánh ảnh li độ và biên độ."
+   }
+  ],
+  "solution": "λ = v/f = 5 cm. Trên trung trực, đường đi bằng nhau. Đồng pha cho biên độ gấp đôi một nguồn, ngược pha triệt tiêu.",
+  "description": "Dùng đầu đo trên trung trực để so sánh biên độ hai nguồn. Sau khi cả hai sóng tới, điểm giữa tăng cường hay triệt tiêu?",
+  "tip": "Đổi pha, so sánh ảnh li độ và biên độ.",
+  "cols": [
+   "Δφ (°)",
+   "Khoảng cách (cm)",
+   "Li độ (mm)",
+   "Biên độ (mm)"
+  ],
+  "unit": "",
+  "tolerance": 0,
+  "params": [
+   {
+    "label": "Lệch pha (°)",
+    "key": "phase",
+    "values": [
+     0,
+     180
+    ]
+   },
+   {
+    "label": "Khoảng cách (cm)",
+    "key": "sep",
+    "values": [
+     20,
+     15,
+     25
+    ]
+   }
+  ],
+  "duration": 2,
+  "graph": [
+   0,
+   3
+  ],
+  "choices": [
+   "Tăng cường",
+   "Triệt tiêu"
+  ],
+  "topic": "Sóng",
+  "chapter": "II",
+  "difficulty": "Cơ bản",
+  "minutes": 14,
+  "scene": {
+   "o": [
+    {
+     "i": 1,
+     "k": 60,
+     "p": {
+      "x": 0,
+      "y": 0,
+      "a": 0,
+      "l": 0.55
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {}
+    },
+    {
+     "i": 2,
+     "k": 61,
+     "p": {
+      "x": -0.1,
+      "y": 0,
+      "a": 0,
+      "amp": 0.003,
+      "f": 10,
+      "phase": 0,
+      "c": 0.5
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "scale62": 0.035
+     }
+    },
+    {
+     "i": 3,
+     "k": 61,
+     "p": {
+      "x": 0.1,
+      "y": 0,
+      "a": 0,
+      "amp": 0.003,
+      "f": 10,
+      "phase": 0,
+      "c": 0.5
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "scale62": 0.035
+     }
+    },
+    {
+     "i": 4,
+     "k": 10,
+     "p": {
+      "x": 0,
+      "y": 0,
+      "a": 0,
+      "res": 0.001,
+      "range": 1000
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "scale62": 0.045
+     }
+    }
+   ],
+   "links": [],
+   "e": {
+    "world": 2,
+    "g": 9.81,
+    "angle": -1.5707963267948966,
+    "friction": 0,
+    "drag": 0,
+    "density": 1.2,
+    "temp": 293,
+    "pressure": 101325,
+    "noise": 0,
+    "error": 0.01,
+    "resolution": 0.001,
+    "manual": 0,
+    "dt": 0.004166666666666667
+   },
+   "t": 0,
+   "next": 5,
+   "seed": 1234567
+  },
+  "view": [
+   0,
+   0,
+   78
+  ],
+  "hidden": [],
+  "kind": "choice",
+  "minimum": 1,
+  "relative": 0,
+  "quantity": "Giao thoa"
+ },
+ "12-01": {
+  "id": "12-01",
+  "model": "12-01",
+  "book": "KNTT",
+  "grade": 12,
+  "lessons": [
+   9
+  ],
+  "title": "Định luật Boyle",
+  "goal": "Khảo sát các trạng thái đẳng nhiệt ở 300 K.",
+  "ask": "Tìm tích pV của lượng khí đã cho.",
+  "steps": [
+   {
+    "target": 1,
+    "text": "Kéo piston hoặc chọn thể tích."
+   },
+   {
+    "target": 2,
+    "text": "Đọc áp suất tuyệt đối sau khi chạy."
+   },
+   {
+    "target": 3,
+    "text": "Ghi p và V, vẽ p theo 1/V."
+   }
+  ],
+  "solution": "pV = nRT không đổi khi giữ lượng khí và nhiệt độ. 1 kPa·L = 1 J.",
+  "description": "Khảo sát các trạng thái đẳng nhiệt ở 300 K. Tìm tích pV của lượng khí đã cho.",
+  "tip": "Ghi p và V, vẽ p theo 1/V.",
+  "cols": [
+   "V (L)",
+   "p (kPa)",
+   "T (K)"
+  ],
+  "unit": "J",
+  "tolerance": 1,
+  "params": [
+   {
+    "label": "Thể tích (L)",
+    "key": "vol",
+    "values": [
+     2,
+     1.6,
+     1.25,
+     1,
+     0.8
+    ]
+   }
+  ],
+  "duration": 1,
+  "graph": [
+   0,
+   1
+  ],
+  "choices": [],
+  "topic": "Khí lí tưởng",
+  "chapter": "II",
+  "difficulty": "Cơ bản",
+  "minutes": 11,
+  "scene": {
+   "o": [
+    {
+     "i": 1,
+     "k": 104,
+     "p": {
+      "x": 0,
+      "y": 0,
+      "a": 0,
+      "mol": 0.0801815700299618,
+      "T": 300,
+      "V": 0.002,
+      "rate": 0,
+      "mode": 1
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "zoom": 1.65
+     }
+    },
+    {
+     "i": 2,
+     "k": 105,
+     "p": {
+      "x": -1.46,
+      "y": 0.86,
+      "a": 0,
+      "res": 0.001,
+      "range": 300000
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "scale62": 0.72
+     }
+    },
+    {
+     "i": 3,
+     "k": 106,
+     "p": {
+      "x": 1.55,
+      "y": -0.7,
+      "a": 0,
+      "T": 300,
+      "power": 100
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "scale62": 0.86
+     }
+    }
+   ],
+   "links": [
+    [
+     1,
+     0,
+     2,
+     0
+    ],
+    [
+     3,
+     0,
+     1,
+     0
+    ]
+   ],
+   "e": {
+    "world": 5,
+    "g": 9.81,
+    "angle": -1.5707963267948966,
+    "friction": 0,
+    "drag": 0,
+    "density": 1.2,
+    "temp": 293,
+    "pressure": 101325,
+    "noise": 0,
+    "error": 0.01,
+    "resolution": 0.001,
+    "manual": 0,
+    "dt": 0.004166666666666667
+   },
+   "t": 0,
+   "next": 4,
+   "seed": 1234567
+  },
+  "view": [
+   0,
+   0,
+   78
+  ],
+  "hidden": [],
+  "kind": "number",
+  "minimum": 1,
+  "relative": 0,
+  "quantity": "Tích pV"
+ },
+ "12-02": {
+  "id": "12-02",
+  "model": "12-02",
+  "book": "KNTT",
+  "grade": 12,
+  "lessons": [
+   10
+  ],
+  "title": "Định luật Charles",
+  "goal": "Đo thể tích khí khi áp suất tuyệt đối không đổi 100 kPa.",
+  "ask": "Tìm tỉ số V/T theo nhiệt độ tuyệt đối.",
+  "steps": [
+   {
+    "target": 1,
+    "text": "Đổi nhiệt độ của bộ điều nhiệt."
+   },
+   {
+    "target": 2,
+    "text": "Đọc áp suất tuyệt đối sau khi chạy."
+   },
+   {
+    "target": 3,
+    "text": "Ghi V và T, vẽ V theo T."
+   }
+  ],
+  "solution": "Ở áp suất không đổi, V/T = nR/p. Dùng kelvin, không chia cho nhiệt độ Celsius.",
+  "description": "Đo thể tích khí khi áp suất tuyệt đối không đổi 100 kPa. Tìm tỉ số V/T theo nhiệt độ tuyệt đối.",
+  "tip": "Ghi V và T, vẽ V theo T.",
+  "cols": [
+   "T (K)",
+   "V (L)",
+   "p (kPa)"
+  ],
+  "unit": "L/K",
+  "tolerance": 0.00005,
+  "params": [
+   {
+    "label": "Nhiệt độ (K)",
+    "key": "temp",
+    "values": [
+     300,
+     350,
+     400,
+     450
+    ]
+   }
+  ],
+  "duration": 1,
+  "graph": [
+   0,
+   1
+  ],
+  "choices": [],
+  "topic": "Khí lí tưởng",
+  "chapter": "II",
+  "difficulty": "Cơ bản",
+  "minutes": 11,
+  "scene": {
+   "o": [
+    {
+     "i": 1,
+     "k": 104,
+     "p": {
+      "x": 0,
+      "y": 0,
+      "a": 0,
+      "mol": 0.0400907850149809,
+      "T": 300,
+      "V": 0.001,
+      "rate": 0,
+      "mode": 2
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "zoom": 1.65
+     }
+    },
+    {
+     "i": 2,
+     "k": 105,
+     "p": {
+      "x": -1.46,
+      "y": 0.86,
+      "a": 0,
+      "res": 0.001,
+      "range": 300000
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "scale62": 0.72
+     }
+    },
+    {
+     "i": 3,
+     "k": 106,
+     "p": {
+      "x": 1.55,
+      "y": -0.7,
+      "a": 0,
+      "T": 300,
+      "power": 100
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "scale62": 0.86
+     }
+    }
+   ],
+   "links": [
+    [
+     1,
+     0,
+     2,
+     0
+    ],
+    [
+     3,
+     0,
+     1,
+     0
+    ]
+   ],
+   "e": {
+    "world": 5,
+    "g": 9.81,
+    "angle": -1.5707963267948966,
+    "friction": 0,
+    "drag": 0,
+    "density": 1.2,
+    "temp": 293,
+    "pressure": 101325,
+    "noise": 0,
+    "error": 0.01,
+    "resolution": 0.001,
+    "manual": 0,
+    "dt": 0.004166666666666667
+   },
+   "t": 0,
+   "next": 4,
+   "seed": 1234567
+  },
+  "view": [
+   0,
+   0,
+   78
+  ],
+  "hidden": [],
+  "kind": "number",
+  "minimum": 1,
+  "relative": 0,
+  "quantity": "Tỉ số V/T"
+ },
+ "12-03": {
+  "id": "12-03",
+  "model": "12-03",
+  "book": "KNTT",
+  "grade": 12,
+  "lessons": [
+   14
+  ],
+  "title": "Khảo sát từ trường",
+  "goal": "Đối chiếu hướng Bắc của kim với trường tổng hợp.",
+  "ask": "Dự đoán hướng đầu Bắc tại ba vị trí bên trái, phía trên và bên phải nam châm.",
+  "steps": [
+   {
+    "target": 1,
+    "text": "Chọn thanh hoặc chữ U. Dự đoán trước khi hiện trường."
+   },
+   {
+    "target": 2,
+    "text": "Di chuyển la bàn đến ba mốc, ghi góc so với chiều sang phải."
+   },
+   {
+    "target": 1,
+    "text": "Đảo cực hoặc thêm nam châm và so sánh."
+   }
+  ],
+  "solution": "Đầu Bắc theo vectơ tổng hợp. Mạt sắt cho hình dạng, không cho chiều. Trường khe U ở đây chỉ là gần đúng cục bộ. Khi trường gần 0, kim không có hướng xác định.",
+  "description": "Đối chiếu hướng Bắc của kim với trường tổng hợp. Dự đoán hướng đầu Bắc tại ba vị trí bên trái, phía trên và bên phải nam châm.",
+  "tip": "Đảo cực hoặc thêm nam châm và so sánh.",
+  "cols": [
+   "x (m)",
+   "y (m)",
+   "B (µT)",
+   "Góc (°)"
+  ],
+  "unit": "",
+  "tolerance": 0,
+  "params": [
+   {
+    "label": "Nam châm",
+    "key": "u",
+    "values": [
+     0,
+     1
+    ],
+    "labels": [
+     "Thanh",
+     "Chữ U"
+    ]
+   },
+   {
+    "label": "Vị trí",
+    "key": "point",
+    "values": [
+     0,
+     1,
+     2
+    ],
+    "labels": [
+     "Trái",
+     "Trên",
+     "Phải"
+    ]
+   },
+   {
+    "label": "Cực",
+    "key": "sign",
+    "values": [
+     1,
+     -1
+    ],
+    "labels": [
+     "Ban đầu",
+     "Đảo cực"
+    ]
+   },
+   {
+    "label": "Số nam châm",
+    "key": "count",
+    "values": [
+     1,
+     2
+    ]
+   },
+   {
+    "label": "Hiển thị",
+    "key": "layer",
+    "values": [
+     0,
+     1
+    ],
+    "labels": [
+     "Mạt sắt",
+     "Đường sức"
+    ]
+   }
+  ],
+  "duration": 1,
+  "graph": [
+   0,
+   2
+  ],
+  "choices": [
+   "Sang phải",
+   "Lên",
+   "Sang trái",
+   "Xuống",
+   "Không xác định"
+  ],
+  "topic": "Từ trường",
+  "chapter": "III",
+  "difficulty": "Cơ bản",
+  "minutes": 23,
+  "scene": {
+   "o": [
+    {
+     "i": 1,
+     "k": 107,
+     "p": {
+      "x": 0,
+      "y": 0,
+      "a": 0,
+      "M": -500,
+      "vx": 0,
+      "vy": 0
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {}
+    },
+    {
+     "i": 2,
+     "k": 109,
+     "p": {
+      "x": -1.65,
+      "y": 0,
+      "a": 0,
+      "res": 0.001,
+      "range": 1000
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "scale62": 0.55
+     }
+    }
+   ],
+   "links": [],
+   "e": {
+    "world": 6,
+    "g": 9.81,
+    "angle": -1.5707963267948966,
+    "friction": 0,
+    "drag": 0,
+    "density": 1.2,
+    "temp": 293,
+    "pressure": 101325,
+    "noise": 0,
+    "error": 0.01,
+    "resolution": 0.001,
+    "manual": 0,
+    "dt": 0.004166666666666667
+   },
+   "t": 0,
+   "next": 3,
+   "seed": 1234567
+  },
+  "view": [
+   0,
+   0,
+   78
+  ],
+  "hidden": [],
+  "kind": "choice",
+  "minimum": 1,
+  "relative": 0,
+  "quantity": "Hướng gần nhất"
+ },
+ "12-04": {
+  "id": "12-04",
+  "model": "12-04",
+  "book": "KNTT",
+  "grade": 12,
+  "lessons": [
+   16
+  ],
+  "title": "Cảm ứng điện từ",
+  "goal": "Đo dòng điện cảm ứng khi nam châm đi qua một hành trình.",
+  "ask": "So sánh dấu dòng ở lượt tiến và lùi, cùng đoạn và cùng cực.",
+  "steps": [
+   {
+    "target": 2,
+    "text": "Kiểm tra mạch kín gồm cuộn 200 vòng và điện kế."
+   },
+   {
+    "target": 1,
+    "text": "Chạy hoặc kéo nam châm dọc trục, giữ yên rồi rút ra."
+   },
+   {
+    "target": 3,
+    "text": "So sánh đồ thị từ thông và dòng. Đảo cực hoặc đổi tốc độ."
+   }
+  ],
+  "solution": "e = −N ΔΦ/Δt. Dòng bằng e chia cho tổng điện trở hữu hạn của mạch. Đổi chiều chuyển động trên cùng đoạn làm đổi dấu. Mô hình thuần trở bỏ qua tự cảm.",
+  "description": "Đo dòng điện cảm ứng khi nam châm đi qua một hành trình. So sánh dấu dòng ở lượt tiến và lùi, cùng đoạn và cùng cực.",
+  "tip": "So sánh đồ thị từ thông và dòng. Đảo cực hoặc đổi tốc độ.",
+  "cols": [
+   "t (s)",
+   "Φ (µWb)",
+   "I (mA)",
+   "Đỉnh I (mA)"
+  ],
+  "unit": " ",
+  "tolerance": 0,
+  "params": [
+   {
+    "label": "Tốc độ (m/s)",
+    "key": "speed",
+    "values": [
+     1,
+     0.5,
+     2
+    ]
+   },
+   {
+    "label": "Cực",
+    "key": "sign",
+    "values": [
+     1,
+     -1
+    ],
+    "labels": [
+     "Ban đầu",
+     "Đảo cực"
+    ]
+   }
+  ],
+  "duration": 10,
+  "graph": [
+   0,
+   2
+  ],
+  "choices": [
+   "Đổi dấu",
+   "Cùng dấu"
+  ],
+  "topic": "Từ trường",
+  "chapter": "III",
+  "difficulty": "Vận dụng",
+  "minutes": 14,
+  "scene": {
+   "o": [
+    {
+     "i": 1,
+     "k": 107,
+     "p": {
+      "x": -3,
+      "y": 0,
+      "a": 0,
+      "M": -500,
+      "vx": 0,
+      "vy": 0
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "scale62": 0.56
+     }
+    },
+    {
+     "i": 2,
+     "k": 111,
+     "p": {
+      "x": 0,
+      "y": 0,
+      "a": 0,
+      "N": 200,
+      "A": 0.01,
+      "R": 6
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "scale62": 0.68
+     }
+    },
+    {
+     "i": 3,
+     "k": 114,
+     "p": {
+      "x": 0,
+      "y": -1.45,
+      "a": 0,
+      "res": 0.000001,
+      "range": 0.001,
+      "ri": 4
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {
+      "scale62": 0.74
+     }
+    }
+   ],
+   "links": [
+    [
+     2,
+     0,
+     3,
+     0
+    ],
+    [
+     2,
+     1,
+     3,
+     1
+    ]
+   ],
+   "e": {
+    "world": 6,
+    "g": 9.81,
+    "angle": -1.5707963267948966,
+    "friction": 0,
+    "drag": 0,
+    "density": 1.2,
+    "temp": 293,
+    "pressure": 101325,
+    "noise": 0,
+    "error": 0.01,
+    "resolution": 0.001,
+    "manual": 0,
+    "dt": 0.004166666666666667
+   },
+   "t": 0,
+   "next": 4,
+   "seed": 1234567
+  },
+  "view": [
+   0,
+   0,
+   78
+  ],
+  "hidden": [],
+  "kind": "choice",
+  "minimum": 1,
+  "relative": 0,
+  "quantity": "Dấu dòng điện"
+ },
+ "12-05": {
+  "id": "12-05",
+  "model": "12-05",
+  "book": "KNTT",
+  "grade": 12,
+  "lessons": [
+   23
+  ],
+  "title": "Phân rã phóng xạ ảo",
+  "goal": "Ước lượng chu kì bán rã từ số hạt mẹ còn lại.",
+  "ask": "Sau bao lâu số hạt mẹ giảm khoảng một nửa?",
+  "steps": [
+   {
+    "target": 1,
+    "text": "Quan sát mẫu, mỗi chấm đại diện nhiều hạt."
+   },
+   {
+    "target": 2,
+    "text": "Ghi số hạt và số xung ở các mốc 10 giây."
+   },
+   {
+    "target": 1,
+    "text": "Chạy lại để so sánh các lần với đường lí thuyết."
+   }
+  ],
+  "solution": "N trung bình = N₀·2^(−t/T). Ước lượng T = t ln 2 / ln(N₀/N). Số xung được ghi còn phụ thuộc hiệu suất. Một lần chạy ngẫu nhiên có thể khác kì vọng.",
+  "description": "Ước lượng chu kì bán rã từ số hạt mẹ còn lại. Sau bao lâu số hạt mẹ giảm khoảng một nửa?",
+  "tip": "Chạy lại để so sánh các lần với đường lí thuyết.",
+  "cols": [
+   "t (s)",
+   "N₀",
+   "N còn",
+   "Phân rã trong khoảng",
+   "Xung trong khoảng"
+  ],
+  "unit": "s",
+  "tolerance": 0.75,
+  "params": [
+   {
+    "label": "Hiệu suất (%)",
+    "key": "eff",
+    "values": [
+     80,
+     50,
+     100
+    ]
+   },
+   {
+    "label": "Số hạt đầu",
+    "key": "amount",
+    "values": [
+     10000,
+     5000,
+     20000
+    ]
+   }
+  ],
+  "duration": 40,
+  "graph": [
+   0,
+   2
+  ],
+  "choices": [],
+  "topic": "Vật lí hạt nhân",
+  "chapter": "IV",
+  "difficulty": "Vận dụng",
+  "minutes": 14,
+  "scene": {
+   "o": [
+    {
+     "i": 1,
+     "k": 119,
+     "p": {
+      "x": -0.75,
+      "y": 0,
+      "a": 0,
+      "amount": 10000,
+      "half": 10
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {}
+    },
+    {
+     "i": 2,
+     "k": 120,
+     "p": {
+      "x": 0.75,
+      "y": 0,
+      "a": 0,
+      "res": 0.001,
+      "range": 1000000000,
+      "eff": 0.8
+     },
+     "s": {},
+     "d": {},
+     "fixed": false,
+     "locked": false,
+     "ui": {}
+    }
+   ],
+   "links": [
+    [
+     1,
+     0,
+     2,
+     0
+    ]
+   ],
+   "e": {
+    "world": 7,
+    "g": 9.81,
+    "angle": -1.5707963267948966,
+    "friction": 0,
+    "drag": 0,
+    "density": 1.2,
+    "temp": 293,
+    "pressure": 101325,
+    "noise": 0,
+    "error": 0.01,
+    "resolution": 0.001,
+    "manual": 0,
+    "dt": 0.004166666666666667
+   },
+   "t": 0,
+   "next": 3,
+   "seed": 1234567
+  },
+  "view": [
+   0,
+   0,
+   78
+  ],
+  "hidden": [
+   "1.half"
+  ],
+  "kind": "number",
+  "minimum": 1,
+  "relative": 0,
+  "quantity": "Chu kì bán rã"
+ }
+}

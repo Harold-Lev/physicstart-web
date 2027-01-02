@@ -62,13 +62,28 @@ async function run(command){
 }
 function filter(){
  const q=norm(input.value),recent=local('commands',{}),rank=c=>score(c.name,q)*100+Math.min(40,recent[c.key]?.uses||0)+(Date.now()-(recent[c.key]?.at||0)<86400000?30:0);
- visible=commands.filter(c=>score(c.name,q)).sort((a,b)=>rank(b)-rank(a)||(recent[b.key]?.at||0)-(recent[a.key]?.at||0));
+ visible=commands.filter(c=>(q||!c.key.startsWith('lab62-'))&&score(c.name,q)).sort((a,b)=>rank(b)-rank(a)||(recent[b.key]?.at||0)-(recent[a.key]?.at||0));
  list.replaceChildren(...visible.map(c=>button(c.name,()=>run(c))));
  hint.textContent=q?visible.length+' lệnh phù hợp':'Gần đây và thường dùng · ↑ ↓ chọn · Enter mở';
  find.hidden=!q||!M.find;find.textContent='Tìm trong nội dung · '+input.value.trim();
  highlight(0);
 }
-function show(){if(dialog.open)return;input.value='';dialog.showModal();filter();input.focus()}
+let indexed62=false;
+async function labs62(){
+ if(indexed62||!M.lab||document.body.classList.contains('tutor'))return;
+ indexed62=true;
+ try{
+ const {api}=await import('/lab62/common.mjs'),{catalog}=await import('/lab60/catalog.mjs'),{disk}=await import('/lab60/files.mjs');
+ const data=await api('list');
+ const go=(title,u)=>add('lab62-'+commands.length,title,()=>navigate(u));
+ for(const d of data.list)go('Thí nghiệm · Lớp '+d.grade+' · Bài '+d.lessons.join(', ')+' · '+d.title,'/?p=lab&mode=observe&id='+d.id);
+ if(M.theory&&data.books[10]?.[33])go('Lý thuyết · Lớp 10 · Bài 33 · Lò xo · '+data.books[10][33],'/?p=theory&b=33');
+ for(const o of catalog.slice(1))go('Dụng cụ · '+String(o.k).padStart(3,'0')+' '+o.name,'/?p=lab&tool62='+o.k);
+ for(let name of await disk(pref.scope)('getAllKeys'))if(name!=='@')go('Bàn riêng · '+name,'/?p=lab&mode=mine#'+encodeURIComponent(name));
+ if(dialog.open)filter()
+ }catch{indexed62=false}
+}
+function show(){if(dialog.open)return;labs62();input.value='';dialog.showModal();filter();input.focus()}
 input.oninput=filter;input.onkeydown=e=>{
  if(['ArrowDown','ArrowUp','Enter'].includes(e.key)){e.preventDefault();if(e.key==='Enter'){if(visible.length)run(visible[index]);else if(!find.hidden)find.click()}else highlight(index+(e.key==='ArrowDown'?1:-1))}
 };

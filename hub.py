@@ -36,7 +36,7 @@ def decorate(db,u,body,cfg):
     r=person(db,u['id'])
     from platform57.api import identity,docs
     extra=identity(db,u)
-    extra['modules']={k:cfg.get(k,1) for k in ('book','theory','tutor','workspace','labs57','find')}
+    extra['modules']={k:cfg.get(k,1) for k in ('book','theory','tutor','workspace','labs57','find','lab')}
     attached=any(x[1]=='pupil' for x in db.execute('PRAGMA database_list'))
     extra['notices']=cfg['notice']
     if attached:
@@ -163,7 +163,7 @@ def pager(a,total,size=20):
     p=max(1,int(a.get('pg',1)))
     return '<div class="line5">'+''.join(f'<a href="/?{h(urlencode(dict(a,pg=k)))}">{v}</a>' for k,v in [(p-1,'← Trước'),(p+1,'Tiếp →')] if 1<=k<=(total+size-1)//size)+'</div>'
 def history(db,a=None):
-    size=20 if a else 5
+    size=20 if a else 3
     rows=db.execute('SELECT * FROM visits ORDER BY stamp DESC,rowid DESC LIMIT ? OFFSET ?',(size,(max(1,int((a or {}).get('pg',1)))-1)*size))
     body=''.join(f'<div class="visit5"><a href="{h(url)}">{h(title)}</a><small>{when(t)}</small><button class="plain" data-visit="{h(url)}" aria-label="Xóa mục">×</button></div>' for url,title,t in rows)
     foot=pager(a,one(db,'SELECT count(*) FROM visits'))+'<button class="plain" data-clear="visits">Xóa lịch sử truy cập</button>' if a else '<a href="/?p=history">Xem toàn bộ lịch sử →</a>'
@@ -240,7 +240,12 @@ def page(db,a,u,cfg):
     if p!='find':db.commit()
     import kit
     from platform57 import workspace
-    if p=='workspace':body=workspace.render(cfg)
+    if p=='workspace' and a.get('pair'):
+        from lab62.pages import publications
+        if not cfg['lab'] or not cfg['theory'] or not any(d['id']==a['pair'] and d['grade']==int(a['grade']) and int(a['b']) in d['available'] for d in publications(db,cfg)):
+            raise Problem('Bài hoặc thí nghiệm này chưa mở.',404)
+        body='<section id="pair62" class="ps62"></section><script type="module" src="/lab62/split.mjs"></script>'
+    elif p=='workspace':body=workspace.render(cfg)
     elif p=='notepad':body=workspace.notes()
     elif p=='tools':body=kit.view(cfg)
     elif p=='downloads':body=panel('<h2>Bản trên thiết bị</h2><p>Ai dùng trình duyệt này cũng có thể đọc bài đã tải. Dữ liệu tài khoản và ghi chú không đi kèm.</p><div id="local5"></div><a href="/?p=help">Hướng dẫn cài đặt</a>')
@@ -257,6 +262,7 @@ def page(db,a,u,cfg):
     elif p in ('help','privacy','terms','about'):
         import support
         body=support.info(db,p)+(kit.guide(cfg)+(workspace.helptext() if cfg['workspace'] else '') if p=='help' else '')
+        if p=='help' and cfg['lab']:body='<section class="paper block"><h2>Phòng thí nghiệm</h2><p>Trong <a href="/?p=lab&mode=library">Theo bài học</a>, chọn Quan sát để dự đoán hoặc Thực hành để đo. Chạy lại giữ bảng. Khám phá tạo bản riêng trong bàn tự do. Mở Tệp và báo cáo để in PDF.</p></section>'+body
     elif p=='history':body=history(db,a)
     else:body=''
     return document(title,header(p,u,cfg)+'<main class="wrap">'+heading(title)+body+'</main>',p+'-page',u['theme'])

@@ -26,7 +26,7 @@ def render(cfg):
     </section>'''
 def pane(db,u,a,cfg,headers,body):
     p=a.get('p')
-    if p not in ('theory','tools','book','tutor','notepad'):raise Problem('Trang này không hỗ trợ nhúng.',403)
+    if p not in ('theory','tools','book','tutor','notepad','lab') or p=='lab' and (a.get('mode') not in ('observe','practice') or 'preview' in a):raise Problem('Trang này không hỗ trợ nhúng.',403)
     require(cfg,'workspace')
     if p=='notepad':require(cfg,'book')
     if p=='theory' and a.get('b') and 'id="lesson-text"' not in body:

@@ -29,7 +29,7 @@ function glow(g,x,y,r,a){
  fill.addColorStop(0,'rgba(255,244,105,'+a+')');fill.addColorStop(.56,'rgba(255,179,24,'+a*.6+')');fill.addColorStop(1,'rgba(255,187,66,0)')
  circle(g,[x,y],r,fill)
 }
-export function sprite(g,o,s,cam,hit=false,trails={}){
+export function sprite(g,o,s,cam,hit=false,trails={},practice=false){
  const {k,d,p,ui={},s:q}=o,m=model(o,s),{img,n,origin,angle}=m,{a}=img,z=cam.z,w=m.w*z,h=m.h*z
  let at=key=>[a[key][0]*w,a[key][1]*h]
  if(k===110){
@@ -171,6 +171,7 @@ export function sprite(g,o,s,cam,hit=false,trails={}){
  if(n===103&&key==='valve')turn(p.mode?.55:0)
  if(n===104&&key==='piston')g.translate(w*clamp(.29*((q.V??p.V)/p.V-1),-.28,.21),0)
  if(n===105&&key==='needle')turn(4.58*clamp((d.read||0)/Math.min(p.range,2e6),0,1))
+ if(n===109&&key==='needle'&&!(d.B>1e-10)){g.restore();continue}
  if(n===109&&key==='needle')turn(d.B?angle-PI/2-d.a:0)
  if(n===119&&key==='example'){g.restore();continue}
  if(n===60&&!hit)g.globalAlpha=.5
@@ -228,7 +229,7 @@ export function sprite(g,o,s,cam,hit=false,trails={}){
  if(n===93)display('lcd',d.read,.56)
  if(n===94)display('screen',d.read,.31,.09)
  if(n===116)display('display',p.f)
- if(n===89){
+ if(n===89&&!practice){
  let e=clamp(Math.floor(Math.log10(p.R))-1,-2,9),val=Math.min(99,Math.round(p.R/10**e))
  let colors=['#13191f','#74351c','#d72628','#fc8421','#f6d83b','#19944b','#1e6ccb','#884bac','#999','#fff']
  ;[Math.floor(val/10),val%10,e,-1].forEach((v,i)=>{g.fillStyle=colors[v]||(v===-1?'#d49c33':'#aaa');g.fillRect(w*(.32+i*.11),.12*h,.034*w,.76*h)})
@@ -244,11 +245,13 @@ export function sprite(g,o,s,cam,hit=false,trails={}){
  stroke(g,tr.map(([val],j)=>[w*(.12+j*.0075),h*(.43-.182*val/max)]),'#75f7b9',1.4)
  }
  if(n===78&&d._D){
+ let beam=s.o.find(v=>v.k===69||v.k===70)?.p.wave||600e-9
+ let tint=beam<5e-7?'#346cea':beam<5.8e-7?'#1fb361':'#ff7434'
  let count=d._order===77?2:8
  for(let j=0;j<150;j++){
  let u=(j/149-.5)*p.l,t=PI*d._ratio*u/hypot(u,d._D)
  g.globalAlpha=.08+.92*(abs(sin(t))<1e-9?1:(sin(count*t)/(count*sin(t)))**2)
- let Y=h*origin[1]+u*z;stroke(g,[[w*.2,Y],[w*.65,Y]],'#ff6352',Math.max(1,p.l*z/120))
+ let Y=h*origin[1]+u*z;stroke(g,[[w*.2,Y],[w*.65,Y]],tint,Math.max(1,p.l*z/120))
  }
  g.globalAlpha=1
  }

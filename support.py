@@ -97,9 +97,11 @@ def faq(db):
         put(db,'faq_seed',1)
     return list(db.execute('SELECT * FROM faq ORDER BY id'))
 def info(db,p):
+    from release62 import VERSION
     if p=='help':
         return panel('<input id="faq5" placeholder="Tìm câu hỏi…" type="search" aria-label="Tìm câu hỏi">'+''.join(f'<details><summary>{h(q)}</summary><p class="multiline">{h(a)}</p></details>' for _,q,a in faq(db)))
-    rows={'privacy':PRIVACY,'terms':TERMS,'about':list(json.loads(get(db,'about',json.dumps(ABOUT))).items())+[('Phiên bản','PhysicStart Web v5.7')]}[p]
+    rows={'privacy':PRIVACY,'terms':TERMS,'about':list(json.loads(get(db,'about',json.dumps(ABOUT))).items())+[('Phiên bản','PhysicStart Web v'+VERSION)]}[p]
+    if p=="privacy":rows=list(rows)+[("Thí nghiệm cá nhân","Các phiên học lưu trên thiết bị theo tài khoản. Nếu quản trị viên cho phép, bạn có thể chủ động lưu cấu hình lên máy chủ hoặc chia sẻ ảnh chụp cấu hình có hạn 1–30 ngày. Người có liên kết và tài khoản có thể tạo bản sao. Thu hồi không xóa bản sao người nhận đã lưu. Bạn có thể xóa bản máy chủ và thu hồi liên kết tại Thí nghiệm của tôi. Ghi chú và lịch sử đo không đi kèm.")]
     return ''.join(panel(f'<h2>{h(title)}</h2><p class="multiline">{h(text)}</p>') for title,text in rows)
 def editor(db,u):
     pre='<form method="post" action="/admin">'+hidden(csrf=u['csrf'],tab='helpdesk')

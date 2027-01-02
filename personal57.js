@@ -81,7 +81,7 @@ if(holder){
  syncChoices();preview();
 }
 function customize(){
- const main=$('.home main')||$('#welcome5')?.closest('main');if(!main)return;
+ const main=$('.frame62 .center62')||$('.home main')||$('#welcome5')?.closest('main');if(!main)return;
  const tiles={},titles={hello:'Lời chào',last:'Tiếp tục học',stats:'Thống kê nhanh',goals:'Mục tiêu',recent:'Truy cập gần đây',due:'Thẻ cần ôn'};
  const add=(k,node,title)=>{if(!node)return;tiles[k]=node;node.dataset.tile=k;if(title)titles[k]=title};
  add('hello',$('#welcome5'));add('last',$('.twins5>section:first-child'));add('stats',$('.twins5>section:nth-child(2)'));
@@ -96,6 +96,7 @@ function customize(){
  const original=Object.keys(tiles),grid=make('div','homegrid57',''),controls=make('div','row57',''),edit=make('div','panel5 paper','');
  const customize=button('Tùy chỉnh trang chủ',()=>{edit.hidden=false;customize.hidden=true;paint(true)});
  const settings=make('a','','Cài đặt');settings.href='/settings';controls.append(customize,settings);main.prepend(controls,edit,grid);
+ const featured=$('.stack .related62'),resume62=$('#resume62'),right62=$('#progress62');
  const base={order:original,hidden:[],pinned:[],compact:[],columns:2,mode:'grid',week:true,counts:true};
  const start=()=>JSON.parse(JSON.stringify({...base,...docs.home?.body}));
  let cfg=start(),drag;
@@ -118,7 +119,7 @@ function customize(){
     edit.append(button('Lưu thay đổi',async()=>{const result=await patch('home',cfg);paint(false);toast(result.message||'Đã lưu trang chủ.')}),button('Hủy',()=>{cfg=start();paint(false)}),button('Mặc định',()=>{cfg=JSON.parse(JSON.stringify(base));paint(true)}),make('p','tip57','Xem trước bên dưới. Các thẻ ghim luôn đứng đầu. Kéo tên hoặc bấm Lên và Xuống.'));
   }
   for(const [i,k] of cfg.order.entries()){
-    const tile=tiles[k];grid.append(tile);tile.hidden=cfg.hidden.includes(k);tile.classList.toggle('compact57',cfg.compact.includes(k));
+    const tile=tiles[k];if(right62&&['stats','goals','recent'].includes(k))right62.append(tile);else grid.append(tile);tile.hidden=cfg.hidden.includes(k);tile.classList.toggle('compact57',cfg.compact.includes(k));
     tile.classList.toggle('pin57',cfg.pinned.includes(k));
     if(!editing)continue;
     const line=make('div','row57 editline57','');line.draggable=true;line.ondragstart=()=>drag=k;line.ondragover=e=>e.preventDefault();line.ondrop=e=>{e.preventDefault();if(drag)shift(drag,i)};
@@ -126,6 +127,8 @@ function customize(){
       button(tile.hidden?'Hiện':'Ẩn',()=>toggle('hidden',k)),button(cfg.pinned.includes(k)?'Bỏ ghim':'Ghim',()=>toggle('pinned',k)),button(cfg.compact.includes(k)?'Mở rộng':'Thu gọn',()=>toggle('compact',k)));
     edit.append(line);
   }
+  if(resume62)grid.prepend(resume62)
+  if(featured){(tiles.last||tiles.hello||grid.firstElementChild)?.after(featured);featured.hidden=cfg.hidden.includes('lab')}
   if(tiles.stats){tiles.stats.querySelector('h3').hidden=!cfg.week;tiles.stats.querySelector('p').hidden=!cfg.counts;tiles.stats.hidden=tiles.stats.hidden||(!cfg.week&&!cfg.counts)}
  }
  paint(false);

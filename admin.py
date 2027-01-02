@@ -23,7 +23,7 @@ from variants import norm,issue,parameters
 TABS={'overview':'Tổng quan','theory':'Lý thuyết','lesson':'Bài học luyện tập','question':'Câu hỏi','csv':'Nhập và xuất CSV',
       'users':'Tài khoản','knowledge':'Gia sư Newton','unknown':'Câu cần bổ sung',
       'formulas':'Công thức','post':'Bảng tin','settings':'Cấu hình','audit':'Nhật ký','backup':'Sao lưu'}
-TABS.update(health='Tình trạng hệ thống',analytics='Thống kê',support='Góp ý và báo lỗi',mail='Dịch vụ email',helpdesk='Giới thiệu và FAQ')
+TABS.update(lab62='Thí nghiệm',health='Tình trạng hệ thống',analytics='Thống kê',support='Góp ý và báo lỗi',mail='Dịch vụ email',helpdesk='Giới thiệu và FAQ')
 PAGE=15
 TEXT={'draft':'Lưu nháp','publish':'Xuất bản','hide':'Ẩn','restore':'Khôi phục',
       'delete':'Xóa mềm','lock':'Khóa','unlock':'Mở khóa','reset':'Đặt lại mật khẩu',
@@ -417,6 +417,9 @@ def handle(db,user,a,fields):
     tab=a.setdefault('tab','overview')
     if tab not in TABS:
         raise Problem('Không có mục này.',404)
+    if tab=='lab62':
+        import lab62
+        return display(db,user,a,lab62.panel('admin'))
     import dashboard,support,editions
     if tab=='settings':
         from platform57 import policy

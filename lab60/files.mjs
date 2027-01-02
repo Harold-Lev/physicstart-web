@@ -20,7 +20,7 @@ export function validate(s){
  ids.add(o.i)
  if(o.ui!==undefined){
  check(plain(o.ui))
- const ranges={zoom:[.3,4],span:[.02,40],tap:[0,1],hooks:[0,1],parent:[1,1e9],dx:[-100,100],dy:[-100,100],da:[-50,50],hole:[0,12],convex:[0,1],material:[0,2],color:[0,4],sticky:[0,1],low:[0,1],fluid:[.00001,10],drag:[0,100],periods:[0,100],zero:[-20000,20000],channel:[0,2],tape:[0,1],stop:[0,1],discs:[1,3],lift:[0,1],couple:[0,1],guide:[0,2],ref:[-1e4,1e4],weld:[1,1e9],wx:[-100,100],wy:[-100,100],tare:[-1e6,1e6],stroke:[0,1],fill:[.00001,1000],slide:[0,1],probeX:[-50,50],probeY:[-50,50],redX:[-50,50],redY:[-50,50],blackX:[-50,50],blackY:[-50,50]}
+ const ranges={scale62:[.01,4],flag:[.001,5],zoom:[.3,4],span:[.02,40],tap:[0,1],hooks:[0,1],parent:[1,1e9],dx:[-100,100],dy:[-100,100],da:[-50,50],hole:[0,12],convex:[0,1],material:[0,2],color:[0,4],sticky:[0,1],low:[0,1],fluid:[.00001,10],drag:[0,100],periods:[0,100],zero:[-20000,20000],channel:[0,2],tape:[0,1],stop:[0,1],discs:[1,3],lift:[0,1],couple:[0,1],guide:[0,2],ref:[-1e4,1e4],weld:[1,1e9],wx:[-100,100],wy:[-100,100],tare:[-1e6,1e6],stroke:[0,1],fill:[.00001,1000],slide:[0,1],probeX:[-50,50],probeY:[-50,50],redX:[-50,50],redY:[-50,50],blackX:[-50,50],blackY:[-50,50]}
  for(let [k,v] of Object.entries(o.ui))check(Object.hasOwnProperty.call(ranges,k)&&num(v)&&v>=ranges[k][0]&&v<=ranges[k][1]&&(!['material','color','discs','hole','channel','parent','periods','weld'].includes(k)||Number.isInteger(v)))
  }
  check(o.unit===undefined||str(o.unit,24))
@@ -52,6 +52,10 @@ export function decode(raw){
  if(f.flags!==undefined)check(Array.isArray(f.flags)&&f.flags.length<=16&&f.flags.every(v=>Number.isInteger(v)&&v>=0&&v<=15))
  if(f.channels!==undefined)check(Array.isArray(f.channels)&&f.channels.length<=8&&f.channels.every(v=>typeof v==='string'&&/^[1-9][0-9]{0,8}\.[a-zA-Z0-9_]{1,20}$/.test(v)))
  if(f.speed!==undefined)check([.1,.25,.5,1,2,5,10].includes(f.speed))
+ if(f.history62!==undefined){
+  check(Array.isArray(f.history62)&&f.history62.length<=5)
+  f.history62=f.history62.map(m=>{check(num(m.at)&&m.at>=0&&Array.isArray(m.view)&&m.view.length===3&&m.view.every(num)&&m.view[2]>=5&&m.view[2]<=600);return {scene:validate(m.scene),at:m.at,view:m.view}})
+ }
  f.scene=validate(f.scene);if(f.start)f.start=validate(f.start)
  return f
 }

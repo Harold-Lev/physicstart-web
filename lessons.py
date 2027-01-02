@@ -107,9 +107,9 @@ def home(latest,cat,cfg,db,user):
     if not any(cfg[k] for k in FEATURES):
         out+='<p class="paper empty">Các mục học đang tạm đóng.</p>'
     cards=[
-        feature('lab', 'lab', 'Vào thí nghiệm', 'Bài 3', 'mint',
-                'Đo chiều dài một vật và ước lượng sai số của phép đo.',
-                '<div class="fine">3 lần đo · Sai số dụng cụ 0,05 cm</div>'),
+        feature('lab', 'lab', 'Tự do', str(db.execute('SELECT count(*) FROM lab62_index WHERE live>0 AND hidden=0').fetchone()[0])+' mẫu', 'mint',
+                'Làm theo hướng dẫn từng bài hoặc tự lắp bàn với 100 dụng cụ.',
+                '<div class="fine"><a class="btn" href="/?p=lab&amp;mode=library">Theo bài học</a> · <a href="/?p=lab#measure60">Sai số · Bài 3</a></div>'),
         feature('tutor', 'apple', 'Hỏi Newton', 'Hỏi đáp', 'rose',
                 'Đặt câu hỏi về phần kiến thức em chưa hiểu.',
                 '<div class="fine">Gợi ý theo từng bài trong sách giáo khoa</div>'),
@@ -373,6 +373,8 @@ def render(db,a,user,cat,cfg):
             a=dict(a,grade=str(hub.person(db,user['id'])['grade']))
         from theory import view
         name,content=view(a,cfg,db,user)
+        import lab62.pages
+        content=lab62.pages.related(db,a,cfg,content)
         hub.record(db,user,page,name,a)
         import json
         if 'id="margins"' in content:
@@ -392,7 +394,8 @@ def render(db,a,user,cat,cfg):
         rows=[] if page=='home' else db.execute('SELECT b,i,ok FROM log WHERE id IN (SELECT max(id) FROM log GROUP BY b,i)')
         latest={(n,i):ok for n,i,ok in rows if cat.has(n,i)}
         if page=='home':
-            content=home(latest,cat,cfg,db,user)
+            import lab62.pages
+            content=lab62.pages.home(db,cfg,home(latest,cat,cfg,db,user))
         elif page=='lesson':
             content=lesson(b,latest,cat,cfg)
         else:
@@ -403,7 +406,15 @@ def render(db,a,user,cat,cfg):
         content=result(db,int(a['id']),user,cat,cfg)
     elif page=='lab':
         import lab60
-        content=lab60.page(lab(a,cat,cfg), 'v0' in a)
+        import lab62
+        mode=a.get('mode','free')
+        if a.get('id') and not lab62.visible(db,a['id']):raise Problem('Thí nghiệm đã ẩn hoặc chưa phát hành.',404)
+        if 'preview' in a and user['role']!='admin':raise Problem('Cần quyền Admin.',403)
+        content=lab62.nav(user)
+        if mode=='free':
+            content+=lab60.page(lab(a,cat,cfg),'v0' in a)
+        else:
+            content+=lab62.panel('library' if mode in ('library','mine','shared') else 'guide')
     elif page=='tutor':
         import chat
         content=chat.view(db,cat,user,dict(cfg,practice=0) if EXERCISES_PAUSED else cfg,a)

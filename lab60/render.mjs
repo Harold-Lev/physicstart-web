@@ -56,7 +56,7 @@ export function paint(canvas,s,view,sel,flags,trails,low,ui={},clean=false){
  for(let o of order){
  let {k,i,p,d}=o,[x,y]=to(pos(o))
  if(on(14)&&d.T)circle(g,[x,y],.45*z,d.T>300?'#f5694133':'#41a9ff33')
- sprite(g,o,s,cam,false,trails)
+ sprite(g,o,s,cam,false,trails,ui.practice)
  if(moving(k)||d.x!==undefined&&k>=49&&k<=54){
  let tr=trails[i]||(trails[i]=[]),rx=d.x??p.x,ry=d.y??p.y
  if(!tr.length||s.t-tr[tr.length-1][2]>.025)tr.push([rx,ry,s.t])
@@ -72,7 +72,7 @@ export function paint(canvas,s,view,sel,flags,trails,low,ui={},clean=false){
  }
  if(k===38&&d.F)arrow(x,y,d.F*6*cos(d.a),-d.F*6*sin(d.a),fg)
  }
- if(s.o.some(o=>o.k===69||o.k===70))for(let [x,y,u,v,w,power] of trace(s))line(to([x,y]),to([u,v]),'hsl('+Math.max(0,260-(w*1e9-380)*.85)+',85%,44%)',power>.2?2:1)
+ if(s.o.some(o=>o.k===69||o.k===70))for(let [x,y,u,v,w,power] of trace(s))line(to([x,y]),to([u,v]),'hsl('+Math.max(0,Math.min(275,260-(w*1e9-400)*1.15))+',85%,44%)',power>.2?2:1)
  let counts={}
  for(let l of s.links){
  let [i,u,j,v]=l,A=find(s,i),B=find(s,j)

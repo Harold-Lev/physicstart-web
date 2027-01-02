@@ -29,10 +29,10 @@ from variants import issue, grade
 
 from platform57 import security,google
 from platform57.security import cookie
-import lab60
+import lab60, lab62
 # Only the explicitly named assets are publicly accessible.
 ASSETS = {
-    **lab60.assets(),
+    **lab60.assets(), **lab62.assets(),
     "/sw.js":"application/javascript; charset=utf-8", "/offline.js":"application/javascript; charset=utf-8",
     "/offline.html":"text/html; charset=utf-8", "/app.webmanifest":"application/manifest+json",
     "/bulb192.png":"image/png","/bulb512.png":"image/png",
@@ -62,7 +62,7 @@ def form_page(path, csrf, message="", theme="light", notice=""):
     alert = f'<p class="error" role="alert">{escape(message)}</p>' if message else ""
     if notice:
         alert += f'<p class="flash" role="status">{escape(notice)}</p>'
-    subtitle = "Tạo tài khoản học sinh" if signup else "Vật lí 10"
+    subtitle = "Tạo tài khoản học sinh" if signup else "Học Vật lí qua thí nghiệm"
     email=(recovery.email_field if mailer.config() else recovery.email_field.replace(' required',' disabled')+'<small>Đăng ký chưa cần email. Có thể liên kết sau khi dịch vụ được bật.</small>') if signup else ''
     again='<label>Xác nhận mật khẩu<input name="again" type="password" required minlength="10" maxlength="128" autocomplete="new-password"></label>' if signup else '<a href="/forgot">Quên mật khẩu?</a>'
     minimum = ' minlength="10"' if signup else ''
@@ -160,7 +160,7 @@ def run(db,env,path,headers):
         if env.get('HTTP_SEC_FETCH_SITE')=='cross-site':
             raise Problem('Yêu cầu khác nguồn.',403)
         size=int(env.get('CONTENT_LENGTH') or 0)
-        maximum=3600000 if v1 else {'/admin':2100000, '/tools-data':3300000, '/api':80000, '/notes':48000, '/avatar':530000}.get(path,20000)
+        maximum=3600000 if v1 else {'/lab-api':800000,'/admin':2100000, '/tools-data':3300000, '/api':80000, '/notes':48000, '/avatar':530000}.get(path,20000)
         if size<1 or size>maximum:
             raise Problem('Kích thước biểu mẫu không hợp lệ.',413)
         policy.space(size)
@@ -240,7 +240,7 @@ def run(db,env,path,headers):
             import support
             p=query['p']
             return document(hub.PAGES[p],'<main class="wrap"><a href="/login">Đăng nhập</a><h1>'+hub.PAGES[p]+'</h1>'+support.info(db,p)+'</main>',p+'-page',theme)
-        if path in ('/api','/tools-data','/export','/admin','/chat','/figure','/notes','/avatar'):
+        if path in ('/lab-api','/api','/tools-data','/export','/admin','/chat','/figure','/notes','/avatar'):
             raise Problem('Đăng nhập để tiếp tục.',403)
         return '/login'
     if path=='/admin' and user['role']!='admin':
@@ -253,6 +253,11 @@ def run(db,env,path,headers):
         return '/forgot' if f.get('forgot') else '/login'
     if user['role']!='admin' and cfg['maintenance']:
         raise Problem('Web đang bảo trì. Em quay lại sau nhé.',503)
+    if path=='/lab-api':
+        if user['force_change']:raise Problem('Đổi mật khẩu trước.',403)
+        guard(cfg,'lab')
+        if not posting and query.get('op') not in ('list','cover','get','admin','edit'):raise Problem('Yêu cầu POST.',405)
+        return lab62.api(db,user,f if posting else query,cfg)
     if path=='/security' and not user['force_change']:return security.change(db,user,f,ip)
     if path=='/password':
         if not posting:
@@ -424,7 +429,7 @@ def application(environ,start_response):
         if path.startswith('/api/v1/'):
             tag={400:'invalid',401:'login',403:'forbidden',404:'missing',405:'method',409:'conflict',413:'limit',429:'rate',503:'unavailable',507:'space'}.get(code,'server')
             return send(code,dict(ok=False,error=dict(code=tag,message=text)))
-        api=(path=='/admin' and environ.get('HTTP_ACCEPT')=='application/json') or path in ('/api','/tools-data','/chat','/notes','/avatar') or (path=='/settings' and environ.get('HTTP_ACCEPT')=='application/json')
+        api=(path=='/admin' and environ.get('HTTP_ACCEPT')=='application/json') or path in ('/lab-api','/api','/tools-data','/chat','/notes','/avatar') or (path=='/settings' and environ.get('HTTP_ACCEPT')=='application/json')
         return send(code,dict(error=text) if api else error_page(text,environ.get('physicstart.theme'),code))
     if path=='/favicon.ico' and method in ('GET','HEAD'):
         path='/bulb192.png'
@@ -433,9 +438,9 @@ def application(environ,start_response):
             content=(Path(__file__).parent / path[1:]).read_bytes()
         except FileNotFoundError:
             return fail(404,'Thiếu tệp giao diện.')
-        headers[0]=('Cache-Control','public, no-cache' if path.startswith('/lab60/') or path in ('/sw.js','/app.webmanifest','/offline.html') else 'public, max-age=86400')
+        headers[0]=('Cache-Control','public, no-cache' if path.startswith(('/lab60/','/lab62/')) or path in ('/sw.js','/app.webmanifest','/offline.html') else 'public, max-age=86400')
         return send(200,content,ASSETS[path])
-    if not path.startswith('/api/v1/') and path not in ('/verify','/security','/auth/google','/auth/google/join',google.CALLBACK,'/edition','/tools-data','/api','/export','/email','/forgot','/','/admin','/settings','/avatar','/password','/register','/login','/logout','/chat','/notes','/figure'):
+    if not path.startswith('/api/v1/') and path not in ('/lab-api','/verify','/security','/auth/google','/auth/google/join',google.CALLBACK,'/edition','/tools-data','/api','/export','/email','/forgot','/','/admin','/settings','/avatar','/password','/register','/login','/logout','/chat','/notes','/figure'):
         return fail(404,'Không tìm thấy trang.')
     if method not in ('GET','POST') or method!='POST' and path in ('/security','/auth/google','/tools-data','/api','/email','/logout','/chat','/notes') or method=='POST' and path in (google.CALLBACK,'/figure','/edition','/export'):
         return fail(405,'Phương thức không phù hợp.')

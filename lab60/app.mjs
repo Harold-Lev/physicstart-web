@@ -25,7 +25,7 @@ const bar=(...pairs)=>pairs.map(([id,s])=>btn(id,s)).join('')
 const overlays=[null,'Mạt sắt',null,'Vận tốc','Gia tốc','Hợp lực','Thành phần lực','Quỹ đạo','Ảnh trước','Trọng tâm','Đường điện','Đường từ','Dòng điện','Electron','Nhiệt','Năng lượng']
 root.innerHTML=`<div class="labtitle"><div><h1>Thí nghiệm tự do</h1></div><span id="local">Lưu trên thiết bị</span></div>
 <div class="tools60 files61"><input id="name"  value="Bàn thí nghiệm 1" maxlength="80" aria-label="Tên thí nghiệm">
-${bar(['new','＋ Tạo mới'],['open','Mở'],['save','Lưu'],['saveas','Lưu bản khác'],['undo','↶ Hoàn tác'],['redo','↷ Làm lại'],['import','Nhập'],['export','Xuất'],['full','Toàn màn hình'],['help','Trợ giúp'])}
+${bar(['new','＋ Tạo mới'],['open','Mở'],['save','Lưu của tôi'],['saveas','Lưu bản khác'],['undo','↶ Hoàn tác'],['redo','↷ Làm lại'],['import','Nhập'],['export','Xuất'],['full','Toàn màn hình'],['help','Trợ giúp'])}
 <button id="extra" aria-expanded="false">Thêm ▾</button><input hidden type=file accept=".physlab" id="file"></div>
 <div class="tools60 setup61"><select aria-label="Môi trường" id="world">${options(worlds)}</select>
 ${bar(['stock','Kho dụng cụ'],['props','Thuộc tính'],['env','Môi trường'],['layers','Hiển thị'])}
@@ -340,7 +340,7 @@ $('replay').oninput=e=>{pause();ghost=tl.frames()[+e.target.value];say('Xem lạ
 click('full',()=>document.fullscreenElement?document.exitFullscreen():root.requestFullscreen())
 function packet(include=true){return {table61:true,schema:'physlab',version:1,name:$('name').value.trim()||'Chưa đặt tên',note:$('note').value,scene:s,start,view,flags,speed:+$('speed').value,channels:rec.channels(),data:include?rec.data():[]}}
 async function autosave(){
- if(!dirty)return
+ if(!dirty||new URLSearchParams(location.search).has('copy')||new URLSearchParams(location.search).has('blank'))return
  let n=revision
  try{await store('put','@',copy(packet()));if(n===revision)dirty=false;$('local').textContent='Đã lưu nháp trên máy'}catch(e){say('Chưa lưu được · '+e.message)}
 }
@@ -349,7 +349,12 @@ async function save(other){
  let f=copy(packet()),name=other?prompt('Tên bản mới',f.name+' (2)'):f.name
  if(!name)return;name=name.trim().slice(0,80)
  if(!name||name==='@')throw Error('Tên không hợp lệ.')
- if(await store('get',name)&&!confirm('Ghi đè '+name+'?'))return
+ const prior=await store('get',name)
+ if(prior&&!confirm('Ghi đè '+name+'?'))return
+ if(prior){
+ f.history62=[{at:Date.now(),scene:prior.scene,view:prior.view},...(prior.history62||[])].slice(0,5)
+ while(f.history62.length&&new Blob([JSON.stringify(f)]).size>3900000)f.history62.pop()
+ }
  f.name=name;await store('put',name,f);$('name').value=name;say('Đã lưu '+name+' trên máy này.');touch()
 }
 click('save',()=>save(false));click('saveas',()=>save(true))
@@ -401,4 +406,26 @@ new ResizeObserver(()=>draw=true).observe(canvas)
 window.addEventListener('pagehide',()=>{if(run)dirty=true;autosave()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(run)dirty=true;pause();autosave()}})
 refresh();requestAnimationFrame(frame)
-store('get','@').then(f=>{if(f&&!dirty&&confirm('Tiếp tục phiên thí nghiệm trước trên thiết bị này?'))load(decode(JSON.stringify(f)));else if(!localStorage.getItem(key+'tour'))say('Kéo dụng cụ từ kho hoặc chọn thẻ rồi chạm lên bàn.')}).catch(e=>say(e.message))
+if(!new URLSearchParams(location.search).has('copy')&&!new URLSearchParams(location.search).has('blank'))store('get','@').then(f=>{if(f&&!dirty&&confirm('Tiếp tục phiên thí nghiệm trước trên thiết bị này?'))load(decode(JSON.stringify(f)));else if(!localStorage.getItem(key+'tour'))say('Kéo dụng cụ từ kho hoặc chọn thẻ rồi chạm lên bàn.')}).catch(e=>say(e.message))
+import {base as base62,q as q62} from '../lab62/common.mjs'
+import {fit as fit62} from '../lab62/paint.mjs'
+const nav62=document.getElementById('nav62')
+function action62(label,fn,id){let b=document.createElement('button');b.id=id;b.textContent=label;b.onclick=fn;nav62.append(b)}
+if(q62.has('copy')){
+ let decoded=JSON.parse(sessionStorage.getItem(base62+'transfer')||'null')
+ if(decoded){
+ load(decode(JSON.stringify(decoded.f)));dirty=false
+ if(decoded.back?.startsWith('/?p=lab'))action62('← Về bài',()=>location.href=decoded.back,'return62')
+ }
+}
+action62('Vừa khung',()=>{view=fit62(s,canvas.clientWidth,canvas.clientHeight);draw=true},'fitFree62')
+if(nav62.querySelector('a[href^="/admin"]'))action62('Lưu thành thí nghiệm mẫu',()=>{
+ pause();if(!s.o.length)return say('Thêm dụng cụ trước.')
+ let f=copy(packet(false));f.note='';f.channels=[]
+ sessionStorage.setItem(base62+'author',JSON.stringify(f));location.href='/admin?tab=lab62'+(q62.has('author')?'&resume=1':'')
+},'author62')
+if(q62.has('tool62')&&C[+q62.get('tool62')]){
+ $('query').value=code(+q62.get('tool62'));shelf()
+ root.classList.remove('folded');if(narrow())root.classList.add('showstock');$('store').hidden=false
+}
+

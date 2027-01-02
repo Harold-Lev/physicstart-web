@@ -87,6 +87,7 @@ export function model(o,s){
  angle=atan2(B[1]-A[1],B[0]-A[0]);w=Math.max(.025,dist(A,B))/(a.right[0]-a.left[0]);h=n===31?.31:n===24?.19:.43
  }
  if(!physical(o)&&![24,31,48,52].includes(n))scale(ui.zoom||1)
+ if(ui.scale62){if([1,31,24,19,57].includes(n))h*=ui.scale62;else if(!o.p.r)scale(ui.scale62)}
  let probe=[ui.probeX||0,ui.probeY||0]
  if(probes[k]){[x,y]=sub([x,y],rotate(probe,angle))}
  const local=([u,v])=>plus([x,y],rotate([(u-origin[0])*w,(origin[1]-v)*h],angle))

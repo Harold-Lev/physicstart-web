@@ -31,7 +31,10 @@ all('input[type=password]').forEach(input=>{
   if(!input.parentElement.querySelector('.reveal')||input.parentElement.querySelector('.reveal').hidden&&!$('#appearance')){
     const b=make('button','toggle5','Hiện');b.type='button';
     b.onclick=e=>{e.preventDefault();input.type=input.type==='password'?'text':'password';b.textContent=input.type==='password'?'Hiện':'Ẩn'};
-    input.insertAdjacentElement('afterend',b);
+    if(input.closest('.signin')){
+      const wrap=document.createElement('span');wrap.className='pass62';
+      input.before(wrap);wrap.append(input,b)
+    }else input.insertAdjacentElement('afterend',b);
   }
   if(input.name==='password'&&input.autocomplete==='new-password'){
     let m=make('meter','meter5','');m.max=5;m.low=2;m.high=4;m.optimum=5;m.title='Độ mạnh ước tính';m.setAttribute('aria-label',m.title);
@@ -119,7 +122,7 @@ function accrue(){
 for(let type of ['keydown','pointerdown','touchstart','wheel','scroll','input'])window.addEventListener(type,()=>{accrue();last=t},{passive:true});
 const flush=()=>{
   accrue();const seconds=Math.min(90,Math.floor(active/1000));
-  if(seconds<1)return;
+  if(seconds<1||top!==self&&parent.document.getElementById('pair62'))return;
   active-=seconds*1000;
   post('tick',{seconds,...(PS.position?.()||{})},true).then(r=>{if(!r)active=Math.min(90000,active+seconds*1000)});
 };

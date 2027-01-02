@@ -217,6 +217,8 @@ def accounts():
         upgrade.performance(db)
         from platform57.schema import ensure
         ensure(db,"main")
+        from lab62 import ensure as init_lab
+        init_lab(db)
         return db
     except Exception:
         db.close()
